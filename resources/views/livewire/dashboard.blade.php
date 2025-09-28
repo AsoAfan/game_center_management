@@ -113,9 +113,8 @@
                 </div>
             </div>
 
-            <!-- Revenue and Customers -->
-            <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <!-- Today's Revenue -->
+            <!-- Today's Revenue -->
+            <div class="mt-8">
                 <div class="bg-white overflow-hidden shadow rounded-lg">
                     <div class="p-5">
                         <div class="flex items-center">
@@ -127,26 +126,7 @@
                             <div class="ml-5 w-0 flex-1">
                                 <dl>
                                     <dt class="text-sm font-medium text-gray-500 truncate">Today's Revenue</dt>
-                                    <dd class="text-2xl font-bold text-green-600">${{ number_format($todayRevenue, 2) }}</dd>
-                                </dl>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Total Customers -->
-                <div class="bg-white overflow-hidden shadow rounded-lg">
-                    <div class="p-5">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0">
-                                <svg class="h-6 w-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                </svg>
-                            </div>
-                            <div class="ml-5 w-0 flex-1">
-                                <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">Total Customers</dt>
-                                    <dd class="text-2xl font-bold text-purple-600">{{ $totalCustomers }}</dd>
+                                    <dd class="text-2xl font-bold text-green-600">{{ number_format($todayRevenue) }} IQD</dd>
                                 </dl>
                             </div>
                         </div>
@@ -167,18 +147,22 @@
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center">
                                     <div class="flex-shrink-0">
-                                        <div class="h-10 w-10 rounded-full bg-gray-300 flex items-center justify-center">
-                                            <span class="text-sm font-medium text-gray-700">
-                                                {{ substr($session->customer->name, 0, 2) }}
-                                            </span>
+                                        <div class="h-10 w-10 rounded-full bg-indigo-300 flex items-center justify-center">
+                                            <svg class="h-6 w-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                            </svg>
                                         </div>
                                     </div>
                                     <div class="ml-4">
                                         <div class="text-sm font-medium text-gray-900">
-                                            {{ $session->customer->name }}
+                                            {{ $session->seat->name }} - {{ $session->seat->console->name }}
                                         </div>
                                         <div class="text-sm text-gray-500">
-                                            {{ $session->seat->name }} - {{ $session->seat->console->name }}
+                                            @if($session->game_name)
+                                                Game: {{ $session->game_name }}
+                                            @else
+                                                No game specified
+                                            @endif
                                         </div>
                                     </div>
                                 </div>

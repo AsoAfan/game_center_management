@@ -1,6 +1,5 @@
 <?php
 
-use App\Livewire\Customers\CustomerManagement;
 use App\Livewire\Seats\SeatManagement;
 use App\Livewire\Sessions\SessionManagement;
 use App\Livewire\Dashboard;
@@ -19,10 +18,6 @@ Route::get('/seats', SeatManagement::class)
 Route::get('/sessions', SessionManagement::class)
     ->middleware(['auth', 'verified'])
     ->name('sessions');
-
-Route::get('/customers', CustomerManagement::class)
-    ->middleware(['auth', 'verified'])
-    ->name('customers');
 
 Route::view('profile', 'profile')
     ->middleware(['auth'])

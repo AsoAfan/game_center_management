@@ -11,7 +11,7 @@ class Session extends Model
 
     protected $fillable = [
         'seat_id',
-        'customer_id',
+        'game_name',
         'started_at',
         'ended_at',
         'duration_minutes',
@@ -34,11 +34,6 @@ class Session extends Model
     public function seat(): BelongsTo
     {
         return $this->belongsTo(Seat::class);
-    }
-
-    public function customer(): BelongsTo
-    {
-        return $this->belongsTo(Customer::class);
     }
 
     public function isActive(): bool
@@ -78,8 +73,5 @@ class Session extends Model
 
         // Update seat status
         $this->seat->update(['status' => 'available']);
-
-        // Update customer stats
-        $this->customer->updateStats();
     }
 }

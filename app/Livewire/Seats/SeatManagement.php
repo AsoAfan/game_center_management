@@ -19,7 +19,6 @@ class SeatManagement extends Component
     public $editingSeat = null;
     // Form fields
     public $name = '';
-    public $location = '';
     public $console_id = '';
     public $hourly_rate = '';
     public $notes = '';
@@ -27,7 +26,6 @@ class SeatManagement extends Component
 
     protected $rules = [
         'name' => 'required|string|max:255',
-        'location' => 'nullable|string|max:255',
         'console_id' => 'required|exists:consoles,id',
         'hourly_rate' => 'required|numeric|min:0',
         'notes' => 'nullable|string',
@@ -69,7 +67,6 @@ class SeatManagement extends Component
     {
         $this->editingSeat = $seat;
         $this->name = $seat->name;
-        $this->location = $seat->location;
         $this->console_id = $seat->console_id;
         $this->hourly_rate = $seat->hourly_rate;
         $this->notes = $seat->notes;
@@ -88,7 +85,6 @@ class SeatManagement extends Component
     public function resetForm()
     {
         $this->name = '';
-        $this->location = '';
         $this->console_id = '';
         $this->hourly_rate = '';
         $this->notes = '';
@@ -101,7 +97,6 @@ class SeatManagement extends Component
 
         Seat::create([
             'name' => $this->name,
-            'location' => $this->location,
             'console_id' => $this->console_id,
             'hourly_rate' => $this->hourly_rate,
             'notes' => $this->notes,
@@ -118,7 +113,6 @@ class SeatManagement extends Component
 
         $this->editingSeat->update([
             'name' => $this->name,
-            'location' => $this->location,
             'console_id' => $this->console_id,
             'hourly_rate' => $this->hourly_rate,
             'notes' => $this->notes,
@@ -154,9 +148,7 @@ class SeatManagement extends Component
         $seats = Seat::with('console')
             ->where('is_active', true)
             ->when($this->search, function ($query) {
-                $query
-                    ->where('name', 'like', '%' . $this->search . '%')
-                    ->orWhere('location', 'like', '%' . $this->search . '%');
+                $query->where('name', 'like', '%' . $this->search . '%');
             })
             ->when($this->filterStatus, function ($query) {
                 $query->where('status', $this->filterStatus);

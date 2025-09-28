@@ -10,7 +10,6 @@ class Seat extends Model
 {
     protected $fillable = [
         'name',
-        'location',
         'console_id',
         'status',
         'hourly_rate',

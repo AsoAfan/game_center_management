@@ -39,9 +39,6 @@ new class extends Component
                     <x-nav-link :href="route('sessions')" :active="request()->routeIs('sessions')" wire:navigate>
                         {{ __('Sessions') }}
                     </x-nav-link>
-                    <x-nav-link :href="route('customers')" :active="request()->routeIs('customers')" wire:navigate>
-                        {{ __('Customers') }}
-                    </x-nav-link>
                 </div>
             </div>
 
@@ -98,9 +95,6 @@ new class extends Component
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('sessions')" :active="request()->routeIs('sessions')" wire:navigate>
                 {{ __('Sessions') }}
-            </x-responsive-nav-link>
-            <x-responsive-nav-link :href="route('customers')" :active="request()->routeIs('customers')" wire:navigate>
-                {{ __('Customers') }}
             </x-responsive-nav-link>
         </div>
 

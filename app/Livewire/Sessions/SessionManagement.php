@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Sessions;
 
-use App\Models\Customer;
 use App\Models\Seat;
 use App\Models\Session;
 use Livewire\Component;
@@ -17,16 +16,15 @@ class SessionManagement extends Component
     public $showStartModal = false;
     public $showEndModal = false;
     public $selectedSeat = null;
-    public $selectedCustomer = null;
     public $selectedSession = null;
     // Start session form
-    public $customer_id = '';
     public $seat_id = '';
+    public $game_name = '';
     public $notes = '';
 
     protected $rules = [
-        'customer_id' => 'required|exists:customers,id',
         'seat_id' => 'required|exists:seats,id',
+        'game_name' => 'required|string|max:255',
         'notes' => 'nullable|string',
     ];
 
@@ -55,7 +53,7 @@ class SessionManagement extends Component
     {
         $this->selectedSeat = $seat;
         $this->seat_id = $seat ? $seat->id : '';
-        $this->customer_id = '';
+        $this->game_name = '';
         $this->notes = '';
         $this->showStartModal = true;
     }
@@ -77,8 +75,8 @@ class SessionManagement extends Component
 
     public function resetForm()
     {
-        $this->customer_id = '';
         $this->seat_id = '';
+        $this->game_name = '';
         $this->notes = '';
     }
 
@@ -95,7 +93,7 @@ class SessionManagement extends Component
 
         $session = Session::create([
             'seat_id' => $this->seat_id,
-            'customer_id' => $this->customer_id,
+            'game_name' => $this->game_name,
             'started_at' => now(),
             'hourly_rate' => $seat->hourly_rate,
             'status' => 'active',
@@ -107,8 +105,8 @@ class SessionManagement extends Component
 
         // Dispatch event for real-time updates
         $this->dispatch('session-started', [
-            'customer_name' => $session->customer->name,
             'seat_name' => $seat->name,
+            'game_name' => $this->game_name,
             'console_name' => $seat->console->name,
         ]);
 
@@ -122,7 +120,6 @@ class SessionManagement extends Component
             return;
         }
 
-        $customerName = $this->selectedSession->customer->name;
         $seatName = $this->selectedSession->seat->name;
         $totalAmount = $this->selectedSession->calculateTotal();
 
@@ -130,7 +127,6 @@ class SessionManagement extends Component
 
         // Dispatch event for real-time updates
         $this->dispatch('session-ended', [
-            'customer_name' => $customerName,
             'seat_name' => $seatName,
             'total_amount' => $totalAmount,
         ]);
@@ -141,13 +137,13 @@ class SessionManagement extends Component
 
     public function render()
     {
-        $sessions = Session::with(['seat.console', 'customer'])
+        $sessions = Session::with(['seat.console'])
             ->when($this->search, function ($query) {
-                $query->whereHas('customer', function ($q) {
-                    $q->where('name', 'like', '%' . $this->search . '%');
-                })->orWhereHas('seat', function ($q) {
-                    $q->where('name', 'like', '%' . $this->search . '%');
-                });
+                $query
+                    ->where('game_name', 'like', '%' . $this->search . '%')
+                    ->orWhereHas('seat', function ($q) {
+                        $q->where('name', 'like', '%' . $this->search . '%');
+                    });
             })
             ->when($this->filterStatus, function ($query) {
                 $query->where('status', $this->filterStatus);
@@ -155,17 +151,14 @@ class SessionManagement extends Component
             ->latest('started_at')
             ->paginate(15);
 
-        $availableSeats = Seat::where('status', 'available')
-            ->where('is_active', true)
+        $seats = Seat::where('is_active', true)
             ->with('console')
+            ->orderBy('name')
             ->get();
-
-        $customers = Customer::orderBy('name')->get();
 
         return view('livewire.sessions.session-management', [
             'sessions' => $sessions,
-            'availableSeats' => $availableSeats,
-            'customers' => $customers,
+            'seats' => $seats,
         ])->layout('components.layouts.app');
     }
 }

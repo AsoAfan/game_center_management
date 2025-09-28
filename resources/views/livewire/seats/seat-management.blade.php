@@ -37,7 +37,6 @@
                             <div class="flex items-center justify-between">
                                 <div class="flex-1 min-w-0">
                                     <h3 class="text-lg font-medium text-gray-900 truncate">{{ $seat->name }}</h3>
-                                    <p class="text-sm text-gray-500">{{ $seat->location }}</p>
                                     <p class="text-sm text-gray-600">{{ $seat->console->name }}</p>
                                 </div>
                                 <div class="ml-4 flex-shrink-0">
@@ -53,7 +52,7 @@
                             </div>
                             <div class="mt-4">
                                 <div class="text-sm text-gray-600">
-                                    <span class="font-medium">Rate:</span> ${{ number_format($seat->hourly_rate, 2) }}/hour
+                                    <span class="font-medium">Rate:</span> {{ number_format($seat->hourly_rate) }} IQD/hour
                                 </div>
                                 @if($seat->notes)
                                     <div class="mt-2 text-sm text-gray-500">
@@ -109,12 +108,6 @@
                             </div>
                             
                             <div>
-                                <label class="block text-sm font-medium text-gray-700">Location</label>
-                                <input type="text" wire:model="location" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                                @error('location') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                            </div>
-                            
-                            <div>
                                 <label class="block text-sm font-medium text-gray-700">Console</label>
                                 <select wire:model="console_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
                                     <option value="">Select Console</option>
@@ -126,7 +119,7 @@
                             </div>
                             
                             <div>
-                                <label class="block text-sm font-medium text-gray-700">Hourly Rate ($)</label>
+                                <label class="block text-sm font-medium text-gray-700">Hourly Rate (IQD)</label>
                                 <input type="number" step="0.01" wire:model="hourly_rate" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
                                 @error('hourly_rate') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                             </div>
@@ -185,12 +178,6 @@
                             </div>
                             
                             <div>
-                                <label class="block text-sm font-medium text-gray-700">Location</label>
-                                <input type="text" wire:model="location" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
-                                @error('location') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
-                            </div>
-                            
-                            <div>
                                 <label class="block text-sm font-medium text-gray-700">Console</label>
                                 <select wire:model="console_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
                                     <option value="">Select Console</option>
@@ -202,7 +189,7 @@
                             </div>
                             
                             <div>
-                                <label class="block text-sm font-medium text-gray-700">Hourly Rate ($)</label>
+                                <label class="block text-sm font-medium text-gray-700">Hourly Rate (IQD)</label>
                                 <input type="number" step="0.01" wire:model="hourly_rate" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
                                 @error('hourly_rate') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                             </div>
