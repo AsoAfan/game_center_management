@@ -117,17 +117,28 @@
             <div class="mt-8">
                 <div class="bg-white overflow-hidden shadow rounded-lg">
                     <div class="p-5">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0">
-                                <svg class="h-6 w-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
-                                </svg>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="flex-shrink-0">
+                                    <svg class="h-6 w-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                                    </svg>
+                                </div>
+                                <div class="ml-5">
+                                    <dl>
+                                        <dt class="text-sm font-medium text-gray-500 truncate">Today's Total Revenue</dt>
+                                        <dd class="text-2xl font-bold text-green-600">{{ number_format($todayRevenue) }} IQD</dd>
+                                    </dl>
+                                </div>
                             </div>
-                            <div class="ml-5 w-0 flex-1">
-                                <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">Today's Revenue</dt>
-                                    <dd class="text-2xl font-bold text-green-600">{{ number_format($todayRevenue) }} IQD</dd>
-                                </dl>
+                            <div class="text-right">
+                                <div class="text-sm text-gray-500">Breakdown:</div>
+                                <div class="text-xs text-gray-600">
+                                    Sessions: {{ number_format($todayRevenue - $todayProductSales) }} IQD
+                                </div>
+                                <div class="text-xs text-gray-600">
+                                    Products: {{ number_format($todayProductSales) }} IQD
+                                </div>
                             </div>
                         </div>
                     </div>

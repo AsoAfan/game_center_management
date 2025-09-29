@@ -23,6 +23,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ConsoleSeeder::class,
             SeatSeeder::class,
+            ProductSeeder::class,
+            GameSeeder::class,
+            GameSeatSeeder::class,
         ]);
     }
 }

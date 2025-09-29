@@ -2,6 +2,9 @@
 
 namespace App\Livewire\Sessions;
 
+use App\Models\Game;
+use App\Models\Product;
+use App\Models\Purchase;
 use App\Models\Seat;
 use App\Models\Session;
 use Livewire\Component;
@@ -15,22 +18,60 @@ class SessionManagement extends Component
     public $filterStatus = '';
     public $showStartModal = false;
     public $showEndModal = false;
+    public $showPurchaseModal = false;
+    public $showEndWithPurchaseModal = false;
     public $selectedSeat = null;
     public $selectedSession = null;
     // Start session form
     public $seat_id = '';
+    public $game_id = '';
     public $game_name = '';
+    public $game_attribute_value = '';
+    public $number_of_players = 1;
+    public $hourly_rate = '';
     public $notes = '';
+    // Purchase form
+    public $purchase_product_id = '';
+    public $purchase_quantity = 1;
+    public $purchase_notes = '';
 
     protected $rules = [
         'seat_id' => 'required|exists:seats,id',
+        'game_id' => 'required|exists:games,id',
         'game_name' => 'required|string|max:255',
+        'game_attribute_value' => 'required|integer|min:1',
+        'number_of_players' => 'required|integer|min:1|max:4',
         'notes' => 'nullable|string',
     ];
 
-    public function mount()
+    protected $messages = [
+        'seat_id.required' => 'Please select a seat.',
+        'seat_id.exists' => 'Selected seat does not exist.',
+        'game_id.required' => 'Please select a game.',
+        'game_id.exists' => 'Selected game does not exist.',
+        'game_name.required' => 'Please enter a game name.',
+        'game_name.max' => 'Game name cannot exceed 255 characters.',
+        'game_attribute_value.required' => 'Please select the game attribute value.',
+        'game_attribute_value.integer' => 'Game attribute value must be a number.',
+        'game_attribute_value.min' => 'Game attribute value must be at least 1.',
+        'number_of_players.required' => 'Please select number of players.',
+        'number_of_players.integer' => 'Number of players must be a number.',
+        'number_of_players.min' => 'Number of players must be at least 1.',
+        'number_of_players.max' => 'Number of players cannot exceed 4.',
+    ];
+
+    public function updatedGameId()
     {
-        // Load initial data
+        if ($this->game_id) {
+            $game = Game::find($this->game_id);
+            if ($game) {
+                $this->game_name = $game->name;
+                $this->game_attribute_value = '';  // Reset attribute value
+            }
+        } else {
+            $this->game_name = '';
+            $this->game_attribute_value = '';
+        }
     }
 
     public function loadDashboardData()
@@ -64,36 +105,80 @@ class SessionManagement extends Component
         $this->showEndModal = true;
     }
 
+    public function openPurchaseModal(Session $session)
+    {
+        $this->selectedSession = $session;
+        $this->resetPurchaseForm();
+        $this->showPurchaseModal = true;
+    }
+
+    public function openEndWithPurchaseModal(Session $session)
+    {
+        $this->selectedSession = $session;
+        $this->resetPurchaseForm();
+        $this->showEndWithPurchaseModal = true;
+    }
+
     public function closeModals()
     {
         $this->showStartModal = false;
         $this->showEndModal = false;
+        $this->showPurchaseModal = false;
+        $this->showEndWithPurchaseModal = false;
         $this->selectedSeat = null;
         $this->selectedSession = null;
         $this->resetForm();
+        $this->resetPurchaseForm();
     }
 
     public function resetForm()
     {
         $this->seat_id = '';
+        $this->game_id = '';
         $this->game_name = '';
+        $this->game_attribute_value = '';
+        $this->number_of_players = 1;
         $this->notes = '';
+    }
+
+    public function resetPurchaseForm()
+    {
+        $this->purchase_product_id = '';
+        $this->purchase_quantity = 1;
+        $this->purchase_notes = '';
     }
 
     public function startSession()
     {
-        $this->validate();
+        $this->validate([
+            'seat_id' => 'required|exists:seats,id',
+            'game_id' => 'required|exists:games,id',
+            'game_name' => 'required|string|max:255',
+            'game_attribute_value' => 'required|integer|min:1',
+            'notes' => 'nullable|string',
+        ]);
 
         $seat = Seat::find($this->seat_id);
+        $game = Game::find($this->game_id);
 
         if ($seat->status !== 'available') {
             session()->flash('error', 'This seat is not available!');
             return;
         }
 
+        // Calculate game price (single player base price)
+        $gamePrice = $game->calculatePrice($this->game_attribute_value);
+        $seatPrice = $seat->hourly_rate;  // Base seat price per hour
+        $finalPrice = max($gamePrice, $seatPrice);
+
         $session = Session::create([
             'seat_id' => $this->seat_id,
+            'game_id' => $this->game_id,
             'game_name' => $this->game_name,
+            'game_attribute_value' => $this->game_attribute_value,
+            'number_of_players' => 1,  // Default to 1 player
+            'game_price' => $gamePrice,
+            'final_price' => $finalPrice,
             'started_at' => now(),
             'hourly_rate' => $seat->hourly_rate,
             'status' => 'active',
@@ -108,10 +193,39 @@ class SessionManagement extends Component
             'seat_name' => $seat->name,
             'game_name' => $this->game_name,
             'console_name' => $seat->console->name,
+            'game_price' => $gamePrice,
+            'final_price' => $finalPrice,
         ]);
 
         $this->closeModals();
         session()->flash('message', 'Session started successfully!');
+    }
+
+    public function updatePlayerCount(Session $session, int $players)
+    {
+        if (!$session->game || !$session->game->supports_multiplayer) {
+            session()->flash('error', 'This game does not support multiple players!');
+            return;
+        }
+
+        if ($players < 1 || $players > 4) {
+            session()->flash('error', 'Number of players must be between 1 and 4!');
+            return;
+        }
+
+        $session->update(['number_of_players' => $players]);
+
+        // Recalculate pricing
+        $gamePrice = $session->game->calculatePrice($session->game_attribute_value) * $players;
+        $seatPrice = $session->calculateSeatPrice();
+        $finalPrice = max($gamePrice, $seatPrice);
+
+        $session->update([
+            'game_price' => $gamePrice,
+            'final_price' => $finalPrice,
+        ]);
+
+        session()->flash('message', "Updated to {$players} player" . ($players > 1 ? 's' : '') . '! New total: ' . number_format($finalPrice) . ' IQD');
     }
 
     public function endSession()
@@ -135,6 +249,112 @@ class SessionManagement extends Component
         session()->flash('message', 'Session ended successfully!');
     }
 
+    public function addPurchaseToSession()
+    {
+        $this->validate([
+            'purchase_product_id' => 'required|exists:products,id',
+            'purchase_quantity' => 'required|integer|min:1',
+            'purchase_notes' => 'nullable|string',
+        ], [
+            'purchase_product_id.required' => 'Please select a product.',
+            'purchase_product_id.exists' => 'Selected product does not exist.',
+            'purchase_quantity.required' => 'Please enter quantity.',
+            'purchase_quantity.integer' => 'Quantity must be a number.',
+            'purchase_quantity.min' => 'Quantity must be at least 1.',
+        ]);
+
+        try {
+            \DB::transaction(function () {
+                $product = Product::find($this->purchase_product_id);
+
+                // Check stock availability
+                if ($product->stock_quantity < $this->purchase_quantity) {
+                    throw new \Exception('Not enough stock available!');
+                }
+
+                $totalAmount = $product->price * $this->purchase_quantity;
+
+                Purchase::create([
+                    'product_id' => $this->purchase_product_id,
+                    'session_id' => $this->selectedSession->id,
+                    'seat_id' => $this->selectedSession->seat_id,
+                    'quantity' => $this->purchase_quantity,
+                    'unit_price' => $product->price,
+                    'total_amount' => $totalAmount,
+                    'type' => 'session_attached',
+                    'notes' => $this->purchase_notes,
+                    'purchased_at' => now(),
+                ]);
+
+                // Reduce stock
+                $product->reduceStock($this->purchase_quantity);
+            });
+
+            $this->closeModals();
+            session()->flash('message', 'Purchase added to session successfully!');
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
+        }
+    }
+
+    public function endSessionWithPurchase()
+    {
+        $this->validate([
+            'purchase_product_id' => 'required|exists:products,id',
+            'purchase_quantity' => 'required|integer|min:1',
+            'purchase_notes' => 'nullable|string',
+        ], [
+            'purchase_product_id.required' => 'Please select a product.',
+            'purchase_product_id.exists' => 'Selected product does not exist.',
+            'purchase_quantity.required' => 'Please enter quantity.',
+            'purchase_quantity.integer' => 'Quantity must be a number.',
+            'purchase_quantity.min' => 'Quantity must be at least 1.',
+        ]);
+
+        try {
+            \DB::transaction(function () {
+                $product = Product::find($this->purchase_product_id);
+
+                // Check stock availability
+                if ($product->stock_quantity < $this->purchase_quantity) {
+                    throw new \Exception('Not enough stock available!');
+                }
+
+                $totalAmount = $product->price * $this->purchase_quantity;
+
+                // Create purchase first
+                Purchase::create([
+                    'product_id' => $this->purchase_product_id,
+                    'session_id' => $this->selectedSession->id,
+                    'seat_id' => $this->selectedSession->seat_id,
+                    'quantity' => $this->purchase_quantity,
+                    'unit_price' => $product->price,
+                    'total_amount' => $totalAmount,
+                    'type' => 'session_attached',
+                    'notes' => $this->purchase_notes,
+                    'purchased_at' => now(),
+                ]);
+
+                // Reduce stock
+                $product->reduceStock($this->purchase_quantity);
+
+                // End the session
+                $this->selectedSession->endSession();
+            });
+
+            // Dispatch event for real-time updates
+            $this->dispatch('session-ended', [
+                'seat_name' => $this->selectedSession->seat->name,
+                'total_amount' => $this->selectedSession->calculateTotal(),
+            ]);
+
+            $this->closeModals();
+            session()->flash('message', 'Session ended with purchase successfully!');
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
+        }
+    }
+
     public function render()
     {
         $sessions = Session::with(['seat.console'])
@@ -156,9 +376,32 @@ class SessionManagement extends Component
             ->orderBy('name')
             ->get();
 
+        $products = Product::where('is_active', true)
+            ->where('stock_quantity', '>', 0)
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
+
+        $games = Game::where('is_active', true)
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
+
         return view('livewire.sessions.session-management', [
             'sessions' => $sessions,
             'seats' => $seats,
+            'products' => $products,
+            'games' => $games,
         ])->layout('components.layouts.app');
+    }
+
+    public function getAvailableGamesForSeat($seatId)
+    {
+        $seat = Seat::find($seatId);
+        if (!$seat) {
+            return collect();
+        }
+
+        return $seat->availableGames()->where('is_active', true)->get();
     }
 }

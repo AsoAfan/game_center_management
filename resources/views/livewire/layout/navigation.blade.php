@@ -39,6 +39,15 @@ new class extends Component
                     <x-nav-link :href="route('sessions')" :active="request()->routeIs('sessions')" wire:navigate>
                         {{ __('Sessions') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('products')" :active="request()->routeIs('products')" wire:navigate>
+                        {{ __('Products') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('purchases')" :active="request()->routeIs('purchases')" wire:navigate>
+                        {{ __('Purchases') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('games')" :active="request()->routeIs('games')" wire:navigate>
+                        {{ __('Games') }}
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -95,6 +104,15 @@ new class extends Component
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('sessions')" :active="request()->routeIs('sessions')" wire:navigate>
                 {{ __('Sessions') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('products')" :active="request()->routeIs('products')" wire:navigate>
+                {{ __('Products') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('purchases')" :active="request()->routeIs('purchases')" wire:navigate>
+                {{ __('Purchases') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('games')" :active="request()->routeIs('games')" wire:navigate>
+                {{ __('Games') }}
             </x-responsive-nav-link>
         </div>
 

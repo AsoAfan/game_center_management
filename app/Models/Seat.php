@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
 
@@ -33,6 +34,28 @@ class Seat extends Model
     public function sessions(): HasMany
     {
         return $this->hasMany(Session::class);
+    }
+
+    public function games(): BelongsToMany
+    {
+        return $this
+            ->belongsToMany(Game::class, 'game_seat')
+            ->withPivot('is_available')
+            ->withTimestamps();
+    }
+
+    public function availableGames(): BelongsToMany
+    {
+        return $this
+            ->belongsToMany(Game::class, 'game_seat')
+            ->wherePivot('is_available', true)
+            ->withPivot('is_available')
+            ->withTimestamps();
+    }
+
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(Purchase::class);
     }
 
     public function activeSession(): HasMany

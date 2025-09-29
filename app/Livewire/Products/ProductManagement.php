@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Livewire\Products;
+
+use App\Models\Product;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class ProductManagement extends Component
+{
+    use WithPagination;
+
+    public $search = '';
+    public $filterCategory = '';
+    public $showCreateModal = false;
+    public $showEditModal = false;
+    public $showStockModal = false;
+    public $editingProduct = null;
+    // Form fields
+    public $name = '';
+    public $category = '';
+    public $description = '';
+    public $price = '';
+    public $stock_quantity = '';
+    public $min_stock = 5;
+    public $is_active = true;
+    // Stock adjustment
+    public $stock_adjustment = '';
+    public $adjustment_type = 'add';  // add or subtract
+
+    protected $rules = [
+        'name' => 'required|string|max:255',
+        'category' => 'required|string|max:255',
+        'description' => 'nullable|string',
+        'price' => 'required|numeric|min:0',
+        'stock_quantity' => 'required|integer|min:0',
+        'min_stock' => 'required|integer|min:0',
+        'is_active' => 'boolean',
+    ];
+
+    public function mount()
+    {
+        // Load initial data
+    }
+
+    public function updatedSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterCategory()
+    {
+        $this->resetPage();
+    }
+
+    public function openCreateModal()
+    {
+        $this->resetForm();
+        $this->showCreateModal = true;
+    }
+
+    public function openEditModal(Product $product)
+    {
+        $this->editingProduct = $product;
+        $this->name = $product->name;
+        $this->category = $product->category;
+        $this->description = $product->description;
+        $this->price = $product->price;
+        $this->stock_quantity = $product->stock_quantity;
+        $this->min_stock = $product->min_stock;
+        $this->is_active = $product->is_active;
+        $this->showEditModal = true;
+    }
+
+    public function openStockModal(Product $product)
+    {
+        $this->editingProduct = $product;
+        $this->stock_adjustment = '';
+        $this->adjustment_type = 'add';
+        $this->showStockModal = true;
+    }
+
+    public function closeModals()
+    {
+        $this->showCreateModal = false;
+        $this->showEditModal = false;
+        $this->showStockModal = false;
+        $this->editingProduct = null;
+        $this->resetForm();
+    }
+
+    public function resetForm()
+    {
+        $this->name = '';
+        $this->category = '';
+        $this->description = '';
+        $this->price = '';
+        $this->stock_quantity = '';
+        $this->min_stock = 5;
+        $this->is_active = true;
+        $this->stock_adjustment = '';
+        $this->adjustment_type = 'add';
+    }
+
+    public function createProduct()
+    {
+        $this->validate();
+
+        Product::create([
+            'name' => $this->name,
+            'category' => $this->category,
+            'description' => $this->description,
+            'price' => $this->price,
+            'stock_quantity' => $this->stock_quantity,
+            'min_stock' => $this->min_stock,
+            'is_active' => $this->is_active,
+        ]);
+
+        $this->closeModals();
+        session()->flash('message', 'Product created successfully!');
+    }
+
+    public function updateProduct()
+    {
+        $this->validate();
+
+        $this->editingProduct->update([
+            'name' => $this->name,
+            'category' => $this->category,
+            'description' => $this->description,
+            'price' => $this->price,
+            'stock_quantity' => $this->stock_quantity,
+            'min_stock' => $this->min_stock,
+            'is_active' => $this->is_active,
+        ]);
+
+        $this->closeModals();
+        session()->flash('message', 'Product updated successfully!');
+    }
+
+    public function adjustStock()
+    {
+        $this->validate([
+            'stock_adjustment' => 'required|integer|min:0',
+            'adjustment_type' => 'required|in:add,subtract,set',
+        ]);
+
+        if ($this->adjustment_type === 'add') {
+            $this->editingProduct->addStock($this->stock_adjustment);
+            $message = "Added {$this->stock_adjustment} items to stock";
+        } elseif ($this->adjustment_type === 'subtract') {
+            $this->editingProduct->reduceStock($this->stock_adjustment);
+            $message = "Removed {$this->stock_adjustment} items from stock";
+        } else {
+            $this->editingProduct->update(['stock_quantity' => $this->stock_adjustment]);
+            $message = "Stock set to {$this->stock_adjustment} items";
+        }
+
+        $this->closeModals();
+        session()->flash('message', $message);
+    }
+
+    public function toggleProductStatus(Product $product)
+    {
+        $product->update(['is_active' => !$product->is_active]);
+        $status = $product->is_active ? 'activated' : 'deactivated';
+        session()->flash('message', "Product {$status} successfully!");
+    }
+
+    public function render()
+    {
+        $products = Product::when($this->search, function ($query) {
+            $query
+                ->where('name', 'like', '%' . $this->search . '%')
+                ->orWhere('category', 'like', '%' . $this->search . '%');
+        })
+            ->when($this->filterCategory, function ($query) {
+                $query->where('category', $this->filterCategory);
+            })
+            ->orderBy('category')
+            ->orderBy('name')
+            ->paginate(15);
+
+        $categories = Product::distinct()->pluck('category')->sort();
+
+        return view('livewire.products.product-management', [
+            'products' => $products,
+            'categories' => $categories,
+        ])->layout('components.layouts.app');
+    }
+}

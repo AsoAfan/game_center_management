@@ -1,5 +1,8 @@
 <?php
 
+use App\Livewire\Games\GameManagement;
+use App\Livewire\Products\ProductManagement;
+use App\Livewire\Purchases\PurchaseManagement;
 use App\Livewire\Seats\SeatManagement;
 use App\Livewire\Sessions\SessionManagement;
 use App\Livewire\Dashboard;
@@ -18,6 +21,18 @@ Route::get('/seats', SeatManagement::class)
 Route::get('/sessions', SessionManagement::class)
     ->middleware(['auth', 'verified'])
     ->name('sessions');
+
+Route::get('/products', ProductManagement::class)
+    ->middleware(['auth', 'verified'])
+    ->name('products');
+
+Route::get('/purchases', PurchaseManagement::class)
+    ->middleware(['auth', 'verified'])
+    ->name('purchases');
+
+Route::get('/games', GameManagement::class)
+    ->middleware(['auth', 'verified'])
+    ->name('games');
 
 Route::view('profile', 'profile')
     ->middleware(['auth'])

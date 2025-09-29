@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Models\Product;
+use App\Models\Purchase;
 use App\Models\Seat;
 use App\Models\Session;
 use Livewire\Component;
@@ -13,7 +15,10 @@ class Dashboard extends Component
     public $occupiedSeats;
     public $activeSessions;
     public $todayRevenue;
+    public $todayProductSales;
+    public $lowStockProducts;
     public $recentSessions;
+    public $recentPurchases;
     public $notifications = [];
     public $showNotifications = false;
 
@@ -29,14 +34,32 @@ class Dashboard extends Component
         $this->occupiedSeats = Seat::where('is_active', true)->where('status', 'occupied')->count();
         $this->activeSessions = Session::where('status', 'active')->count();
 
-        // Calculate today's revenue
-        $this->todayRevenue = Session::where('status', 'completed')
+        // Calculate today's session revenue
+        $sessionRevenue = Session::where('status', 'completed')
             ->whereDate('ended_at', today())
             ->sum('total_amount') ?? 0;
+
+        // Calculate today's product sales
+        $this->todayProductSales = Purchase::whereDate('purchased_at', today())
+            ->sum('total_amount') ?? 0;
+
+        // Total revenue = session revenue + product sales
+        $this->todayRevenue = $sessionRevenue + $this->todayProductSales;
+
+        // Count low stock products
+        $this->lowStockProducts = Product::where('is_active', true)
+            ->whereRaw('stock_quantity <= min_stock')
+            ->count();
 
         // Get recent sessions
         $this->recentSessions = Session::with(['seat.console'])
             ->latest('started_at')
+            ->limit(5)
+            ->get();
+
+        // Get recent purchases
+        $this->recentPurchases = Purchase::with(['product', 'seat'])
+            ->latest('purchased_at')
             ->limit(5)
             ->get();
     }
