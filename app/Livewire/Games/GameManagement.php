@@ -244,6 +244,6 @@ class GameManagement extends Component
             'games' => $games,
             'categories' => $categories,
             'seats' => $seats,
-        ])->layout('components.layouts.app');
+        ])->layout('components.layouts.sidebar');
     }
 }

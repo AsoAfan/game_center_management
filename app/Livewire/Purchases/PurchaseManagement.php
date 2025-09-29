@@ -207,6 +207,6 @@ class PurchaseManagement extends Component
             'products' => $products,
             'seats' => $seats,
             'activeSessions' => $activeSessions,
-        ])->layout('components.layouts.app');
+        ])->layout('components.layouts.sidebar');
     }
 }

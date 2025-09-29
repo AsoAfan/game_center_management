@@ -354,4 +354,7 @@
             </div>
         </div>
     @endif
+
+    <!-- Include improved modals -->
+    @include('livewire.products.product-management-modals-improved')
 </div>

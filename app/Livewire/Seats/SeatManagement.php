@@ -164,6 +164,6 @@ class SeatManagement extends Component
         return view('livewire.seats.seat-management', [
             'seats' => $seats,
             'consoles' => $consoles,
-        ])->layout('components.layouts.app');
+        ])->layout('components.layouts.sidebar');
     }
 }

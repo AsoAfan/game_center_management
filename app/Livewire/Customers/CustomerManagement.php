@@ -124,6 +124,6 @@ class CustomerManagement extends Component
 
         return view('livewire.customers.customer-management', [
             'customers' => $customers,
-        ])->layout('components.layouts.app');
+        ])->layout('components.layouts.sidebar');
     }
 }

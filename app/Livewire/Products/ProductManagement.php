@@ -186,6 +186,6 @@ class ProductManagement extends Component
         return view('livewire.products.product-management', [
             'products' => $products,
             'categories' => $categories,
-        ])->layout('components.layouts.app');
+        ])->layout('components.layouts.sidebar');
     }
 }

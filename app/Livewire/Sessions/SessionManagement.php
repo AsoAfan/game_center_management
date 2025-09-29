@@ -387,12 +387,12 @@ class SessionManagement extends Component
             ->orderBy('name')
             ->get();
 
-        return view('livewire.sessions.session-management', [
+        return view('livewire.sessions.session-management-new', [
             'sessions' => $sessions,
             'seats' => $seats,
             'products' => $products,
             'games' => $games,
-        ])->layout('components.layouts.app');
+        ])->layout('components.layouts.sidebar');
     }
 
     public function getAvailableGamesForSeat($seatId)
