@@ -15,6 +15,8 @@ class PurchaseManagement extends Component
 
     public $search = '';
     public $filterType = '';
+    public $standalone_product_search = '';
+    public $session_product_search = '';
     public $showStandaloneModal = false;
     public $showSessionModal = false;
     public $selectedSession = null;
@@ -37,6 +39,14 @@ class PurchaseManagement extends Component
         'session_quantity' => 'required|integer|min:1',
         'session_notes' => 'nullable|string',
     ];
+
+    protected function getMessages()
+    {
+        return [
+            'standalone_quantity.max' => 'Quantity cannot exceed available stock.',
+            'session_quantity.max' => 'Quantity cannot exceed available stock.',
+        ];
+    }
 
     public function mount()
     {
@@ -99,15 +109,15 @@ class PurchaseManagement extends Component
             'standalone_notes' => 'nullable|string',
         ]);
 
+        // Custom validation for stock
+        $product = Product::findOrFail($this->standalone_product_id);
+        if ($this->standalone_quantity > $product->stock_quantity) {
+            $this->addError('standalone_quantity', 'Quantity cannot exceed available stock (' . $product->stock_quantity . ' units).');
+            return;
+        }
+
         try {
-            \DB::transaction(function () {
-                $product = Product::find($this->standalone_product_id);
-
-                // Check stock availability
-                if ($product->stock_quantity < $this->standalone_quantity) {
-                    throw new \Exception('Not enough stock available!');
-                }
-
+            \DB::transaction(function () use ($product) {
                 $totalAmount = $product->price * $this->standalone_quantity;
 
                 Purchase::create([
@@ -140,15 +150,15 @@ class PurchaseManagement extends Component
             'session_notes' => 'nullable|string',
         ]);
 
+        // Custom validation for stock
+        $product = Product::findOrFail($this->session_product_id);
+        if ($this->session_quantity > $product->stock_quantity) {
+            $this->addError('session_quantity', 'Quantity cannot exceed available stock (' . $product->stock_quantity . ' units).');
+            return;
+        }
+
         try {
-            \DB::transaction(function () {
-                $product = Product::find($this->session_product_id);
-
-                // Check stock availability
-                if ($product->stock_quantity < $this->session_quantity) {
-                    throw new \Exception('Not enough stock available!');
-                }
-
+            \DB::transaction(function () use ($product) {
                 $totalAmount = $product->price * $this->session_quantity;
 
                 Purchase::create([

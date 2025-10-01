@@ -339,8 +339,8 @@
                                     </p>
                                 </div>
                             @endif
-                        </div>
-                        
+</div>
+
                         <div class="mt-6 flex justify-end space-x-3">
                             <button type="button" wire:click="closeModals" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
                                 Cancel

@@ -12,6 +12,7 @@ class ProductManagement extends Component
 
     public $search = '';
     public $filterCategory = '';
+    public $filterStock = '';
     public $showCreateModal = false;
     public $showEditModal = false;
     public $showStockModal = false;
@@ -21,6 +22,7 @@ class ProductManagement extends Component
     public $category = '';
     public $description = '';
     public $price = '';
+    public $cost_price = '';
     public $stock_quantity = '';
     public $min_stock = 5;
     public $is_active = true;
@@ -33,6 +35,7 @@ class ProductManagement extends Component
         'category' => 'required|string|max:255',
         'description' => 'nullable|string',
         'price' => 'required|numeric|min:0',
+        'cost_price' => 'nullable|numeric|min:0',
         'stock_quantity' => 'required|integer|min:0',
         'min_stock' => 'required|integer|min:0',
         'is_active' => 'boolean',
@@ -66,6 +69,7 @@ class ProductManagement extends Component
         $this->category = $product->category;
         $this->description = $product->description;
         $this->price = $product->price;
+        $this->cost_price = $product->cost_price;
         $this->stock_quantity = $product->stock_quantity;
         $this->min_stock = $product->min_stock;
         $this->is_active = $product->is_active;
@@ -95,6 +99,7 @@ class ProductManagement extends Component
         $this->category = '';
         $this->description = '';
         $this->price = '';
+        $this->cost_price = '';
         $this->stock_quantity = '';
         $this->min_stock = 5;
         $this->is_active = true;
@@ -111,6 +116,7 @@ class ProductManagement extends Component
             'category' => $this->category,
             'description' => $this->description,
             'price' => $this->price,
+            'cost_price' => $this->cost_price,
             'stock_quantity' => $this->stock_quantity,
             'min_stock' => $this->min_stock,
             'is_active' => $this->is_active,
@@ -129,6 +135,7 @@ class ProductManagement extends Component
             'category' => $this->category,
             'description' => $this->description,
             'price' => $this->price,
+            'cost_price' => $this->cost_price,
             'stock_quantity' => $this->stock_quantity,
             'min_stock' => $this->min_stock,
             'is_active' => $this->is_active,
@@ -177,13 +184,22 @@ class ProductManagement extends Component
             ->when($this->filterCategory, function ($query) {
                 $query->where('category', $this->filterCategory);
             })
+            ->when($this->filterStock, function ($query) {
+                if ($this->filterStock === 'out_of_stock') {
+                    $query->where('stock_quantity', 0);
+                } elseif ($this->filterStock === 'low_stock') {
+                    $query->where('stock_quantity', '>', 0)->where('stock_quantity', '<=', 10);
+                } elseif ($this->filterStock === 'in_stock') {
+                    $query->where('stock_quantity', '>', 10);
+                }
+            })
             ->orderBy('category')
             ->orderBy('name')
             ->paginate(15);
 
         $categories = Product::distinct()->pluck('category')->sort();
 
-        return view('livewire.products.product-management', [
+        return view('livewire.products.product-management-improved', [
             'products' => $products,
             'categories' => $categories,
         ])->layout('components.layouts.sidebar');

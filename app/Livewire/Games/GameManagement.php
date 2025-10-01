@@ -30,16 +30,24 @@ class GameManagement extends Component
     public $new_tier_attribute_value = '';
     public $new_tier_price = '';
 
-    protected $rules = [
-        'name' => 'required|string|max:255',
-        'category' => 'required|string|max:255',
-        'pricing_type' => 'required|string|max:255',
-        'pricing_tiers' => 'required|array|min:1',
-        'pricing_tiers.*.attribute_value' => 'required|integer|min:1',
-        'pricing_tiers.*.price' => 'required|numeric|min:0',
-        'description' => 'nullable|string',
-        'is_active' => 'boolean',
-    ];
+    protected function rules()
+    {
+        // Filter out empty pricing tiers before validation
+        $validTiers = array_filter($this->pricing_tiers, function ($tier) {
+            return !empty($tier['attribute_value']) && !empty($tier['price']);
+        });
+
+        return [
+            'name' => 'required|string|max:255',
+            'category' => 'required|string|max:255',
+            'pricing_type' => 'required|string|max:255',
+            'pricing_tiers' => 'required|array|min:1',
+            'pricing_tiers.*.attribute_value' => 'required|integer|min:1',
+            'pricing_tiers.*.price' => 'required|numeric|min:0',
+            'description' => 'nullable|string',
+            'is_active' => 'boolean',
+        ];
+    }
 
     public function mount()
     {
@@ -59,6 +67,10 @@ class GameManagement extends Component
     public function openCreateModal()
     {
         $this->resetForm();
+        // Initialize with one empty pricing tier
+        $this->pricing_tiers = [
+            ['attribute_value' => '', 'price' => '']
+        ];
         $this->showCreateModal = true;
     }
 
@@ -100,23 +112,11 @@ class GameManagement extends Component
 
     public function addPricingTier()
     {
-        $this->validate([
-            'new_tier_attribute_value' => 'required|integer|min:1',
-            'new_tier_price' => 'required|numeric|min:0',
-        ]);
-
+        // Add a new empty pricing tier
         $this->pricing_tiers[] = [
-            'attribute_value' => (int) $this->new_tier_attribute_value,
-            'price' => (float) $this->new_tier_price,
+            'attribute_value' => '',
+            'price' => '',
         ];
-
-        // Sort tiers by attribute value
-        usort($this->pricing_tiers, function ($a, $b) {
-            return $a['attribute_value'] <=> $b['attribute_value'];
-        });
-
-        $this->new_tier_attribute_value = '';
-        $this->new_tier_price = '';
     }
 
     public function removePricingTier($index)
@@ -127,6 +127,14 @@ class GameManagement extends Component
 
     public function createGame()
     {
+        // Filter out empty pricing tiers
+        $validTiers = array_filter($this->pricing_tiers, function ($tier) {
+            return !empty($tier['attribute_value']) && !empty($tier['price']);
+        });
+
+        // Update pricing_tiers with only valid tiers
+        $this->pricing_tiers = array_values($validTiers);
+
         $this->validate();
 
         Game::create([
@@ -145,6 +153,14 @@ class GameManagement extends Component
 
     public function updateGame()
     {
+        // Filter out empty pricing tiers
+        $validTiers = array_filter($this->pricing_tiers, function ($tier) {
+            return !empty($tier['attribute_value']) && !empty($tier['price']);
+        });
+
+        // Update pricing_tiers with only valid tiers
+        $this->pricing_tiers = array_values($validTiers);
+
         $this->validate();
 
         $this->editingGame->update([

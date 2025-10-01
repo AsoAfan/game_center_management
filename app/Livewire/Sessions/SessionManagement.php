@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Seat;
 use App\Models\Session;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -16,6 +17,7 @@ class SessionManagement extends Component
 
     public $search = '';
     public $filterStatus = '';
+    public $purchase_product_search = '';
     public $showStartModal = false;
     public $showEndModal = false;
     public $showPurchaseModal = false;
@@ -102,6 +104,7 @@ class SessionManagement extends Component
     public function openEndModal(Session $session)
     {
         $this->selectedSession = $session;
+        $this->number_of_players = $session->number_of_players;
         $this->showEndModal = true;
     }
 
@@ -115,6 +118,7 @@ class SessionManagement extends Component
     public function openEndWithPurchaseModal(Session $session)
     {
         $this->selectedSession = $session;
+        $this->number_of_players = $session->number_of_players;
         $this->resetPurchaseForm();
         $this->showEndWithPurchaseModal = true;
     }
@@ -228,11 +232,43 @@ class SessionManagement extends Component
         session()->flash('message', "Updated to {$players} player" . ($players > 1 ? 's' : '') . '! New total: ' . number_format($finalPrice) . ' IQD');
     }
 
+    public function selectPlayerCount($players)
+    {
+        $this->number_of_players = $players;
+        $this->updatedNumberOfPlayers();
+    }
+
+    public function updatedNumberOfPlayers()
+    {
+        // This method will be called automatically when number_of_players changes
+        if ($this->selectedSession) {
+            // Update the session with new player count
+            $this->selectedSession->update(['number_of_players' => $this->number_of_players]);
+
+            // Recalculate pricing if it's a multiplayer game
+            if ($this->selectedSession->game && $this->selectedSession->game->supports_multiplayer) {
+                $gamePrice = $this->selectedSession->game->calculatePrice($this->selectedSession->game_attribute_value) * $this->number_of_players;
+                $seatPrice = $this->selectedSession->calculateSeatPrice();
+                $finalPrice = max($gamePrice, $seatPrice);
+
+                $this->selectedSession->update([
+                    'game_price' => $gamePrice,
+                    'final_price' => $finalPrice,
+                ]);
+            }
+        }
+    }
+
     public function endSession()
     {
         if (!$this->selectedSession) {
             return;
         }
+
+        // Update the number of players before ending the session
+        $this->selectedSession->update([
+            'number_of_players' => $this->number_of_players
+        ]);
 
         $seatName = $this->selectedSession->seat->name;
         $totalAmount = $this->selectedSession->calculateTotal();
@@ -263,15 +299,15 @@ class SessionManagement extends Component
             'purchase_quantity.min' => 'Quantity must be at least 1.',
         ]);
 
+        // Custom validation for stock
+        $product = Product::findOrFail($this->purchase_product_id);
+        if ($this->purchase_quantity > $product->stock_quantity) {
+            $this->addError('purchase_quantity', 'Quantity cannot exceed available stock (' . $product->stock_quantity . ' units).');
+            return;
+        }
+
         try {
-            \DB::transaction(function () {
-                $product = Product::find($this->purchase_product_id);
-
-                // Check stock availability
-                if ($product->stock_quantity < $this->purchase_quantity) {
-                    throw new \Exception('Not enough stock available!');
-                }
-
+            DB::transaction(function () use ($product) {
                 $totalAmount = $product->price * $this->purchase_quantity;
 
                 Purchase::create([
@@ -311,14 +347,19 @@ class SessionManagement extends Component
             'purchase_quantity.min' => 'Quantity must be at least 1.',
         ]);
 
-        try {
-            \DB::transaction(function () {
-                $product = Product::find($this->purchase_product_id);
+        // Custom validation for stock
+        $product = Product::findOrFail($this->purchase_product_id);
+        if ($this->purchase_quantity > $product->stock_quantity) {
+            $this->addError('purchase_quantity', 'Quantity cannot exceed available stock (' . $product->stock_quantity . ' units).');
+            return;
+        }
 
-                // Check stock availability
-                if ($product->stock_quantity < $this->purchase_quantity) {
-                    throw new \Exception('Not enough stock available!');
-                }
+        try {
+            DB::transaction(function () use ($product) {
+                // Update the number of players before ending the session
+                $this->selectedSession->update([
+                    'number_of_players' => $this->number_of_players
+                ]);
 
                 $totalAmount = $product->price * $this->purchase_quantity;
 

@@ -12,6 +12,7 @@ class Product extends Model
         'category',
         'description',
         'price',
+        'cost_price',
         'stock_quantity',
         'min_stock',
         'image',
@@ -22,6 +23,7 @@ class Product extends Model
     {
         return [
             'price' => 'decimal:2',
+            'cost_price' => 'decimal:2',
             'stock_quantity' => 'integer',
             'min_stock' => 'integer',
             'is_active' => 'boolean',

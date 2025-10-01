@@ -4,23 +4,23 @@
             <!-- Header -->
             <div class="md:flex md:items-center md:justify-between">
                 <div class="flex-1 min-w-0">
-                    <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+                    <h2 class="text-2xl font-bold leading-7 text-gray-900 dark:text-white sm:text-3xl sm:truncate">
                         Game Center Dashboard
                     </h2>
-                    <p class="mt-1 text-sm text-gray-500">
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                         Manage your gaming center operations
                     </p>
                 </div>
                 <div class="mt-4 flex md:mt-0 md:ml-4 space-x-2">
                     <button wire:click="refreshData" 
-                            class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                            class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                         </svg>
                         Refresh
                     </button>
                     <button wire:click="toggleNotifications" 
-                            class="relative inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                            class="relative inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zM4 19h6v-6H4v6zM4 5h6V1H4v4zM15 7h5l-5-5v5z"></path>
                         </svg>
@@ -37,7 +37,7 @@
             <!-- Stats Grid -->
             <div class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <!-- Total Seats -->
-                <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-gray-200 dark:border-gray-700">
                     <div class="p-5">
                         <div class="flex items-center">
                             <div class="flex-shrink-0">
@@ -47,8 +47,8 @@
                             </div>
                             <div class="ml-5 w-0 flex-1">
                                 <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">Total Seats</dt>
-                                    <dd class="text-lg font-medium text-gray-900">{{ $totalSeats }}</dd>
+                                    <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Total Seats</dt>
+                                    <dd class="text-lg font-medium text-gray-900 dark:text-white">{{ $totalSeats }}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -56,7 +56,7 @@
                 </div>
 
                 <!-- Available Seats -->
-                <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-gray-200 dark:border-gray-700">
                     <div class="p-5">
                         <div class="flex items-center">
                             <div class="flex-shrink-0">
@@ -66,8 +66,8 @@
                             </div>
                             <div class="ml-5 w-0 flex-1">
                                 <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">Available</dt>
-                                    <dd class="text-lg font-medium text-green-600">{{ $availableSeats }}</dd>
+                                    <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Available</dt>
+                                    <dd class="text-lg font-medium text-green-600 dark:text-green-400">{{ $availableSeats }}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -75,7 +75,7 @@
                 </div>
 
                 <!-- Occupied Seats -->
-                <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-gray-200 dark:border-gray-700">
                     <div class="p-5">
                         <div class="flex items-center">
                             <div class="flex-shrink-0">
@@ -85,8 +85,8 @@
                             </div>
                             <div class="ml-5 w-0 flex-1">
                                 <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">Occupied</dt>
-                                    <dd class="text-lg font-medium text-red-600">{{ $occupiedSeats }}</dd>
+                                    <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Occupied</dt>
+                                    <dd class="text-lg font-medium text-red-600 dark:text-red-400">{{ $occupiedSeats }}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -94,7 +94,7 @@
                 </div>
 
                 <!-- Active Sessions -->
-                <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-gray-200 dark:border-gray-700">
                     <div class="p-5">
                         <div class="flex items-center">
                             <div class="flex-shrink-0">
@@ -104,8 +104,8 @@
                             </div>
                             <div class="ml-5 w-0 flex-1">
                                 <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">Active Sessions</dt>
-                                    <dd class="text-lg font-medium text-blue-600">{{ $activeSessions }}</dd>
+                                    <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Active Sessions</dt>
+                                    <dd class="text-lg font-medium text-blue-600 dark:text-blue-400">{{ $activeSessions }}</dd>
                                 </dl>
                             </div>
                         </div>
@@ -115,7 +115,7 @@
 
             <!-- Today's Revenue -->
             <div class="mt-8">
-                <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="bg-white dark:bg-gray-800 overflow-hidden shadow rounded-lg border border-gray-200 dark:border-gray-700">
                     <div class="p-5">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center">
@@ -126,17 +126,17 @@
                                 </div>
                                 <div class="ml-5">
                                     <dl>
-                                        <dt class="text-sm font-medium text-gray-500 truncate">Today's Total Revenue</dt>
-                                        <dd class="text-2xl font-bold text-green-600">{{ number_format($todayRevenue) }} IQD</dd>
+                                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 truncate">Today's Total Revenue</dt>
+                                        <dd class="text-2xl font-bold text-green-600 dark:text-green-400">{{ number_format($todayRevenue) }} IQD</dd>
                                     </dl>
                                 </div>
                             </div>
                             <div class="text-right">
-                                <div class="text-sm text-gray-500">Breakdown:</div>
-                                <div class="text-xs text-gray-600">
+                                <div class="text-sm text-gray-500 dark:text-gray-400">Breakdown:</div>
+                                <div class="text-xs text-gray-600 dark:text-gray-300">
                                     Sessions: {{ number_format($todayRevenue - $todayProductSales) }} IQD
                                 </div>
-                                <div class="text-xs text-gray-600">
+                                <div class="text-xs text-gray-600 dark:text-gray-300">
                                     Products: {{ number_format($todayProductSales) }} IQD
                                 </div>
                             </div>
