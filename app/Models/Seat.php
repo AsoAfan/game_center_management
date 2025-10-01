@@ -11,6 +11,7 @@ class Seat extends Model
 {
     protected $fillable = [
         'name',
+        'seat_type',
         'console_id',
         'status',
         'hourly_rate',
@@ -71,5 +72,20 @@ class Seat extends Model
     public function isOccupied(): bool
     {
         return $this->status === 'occupied';
+    }
+
+    public function isVip(): bool
+    {
+        return $this->seat_type === 'vip';
+    }
+
+    public function isNormal(): bool
+    {
+        return $this->seat_type === 'normal';
+    }
+
+    public function getSeatTypeLabel(): string
+    {
+        return $this->isVip() ? 'VIP' : 'Normal';
     }
 }

@@ -68,7 +68,7 @@ class SessionManagement extends Component
             $game = Game::find($this->game_id);
             if ($game) {
                 $this->game_name = $game->name;
-                $this->game_attribute_value = '';  // Reset attribute value
+                // Don't reset game_attribute_value here - let user select it
             }
         } else {
             $this->game_name = '';
@@ -236,6 +236,11 @@ class SessionManagement extends Component
     {
         $this->number_of_players = $players;
         $this->updatedNumberOfPlayers();
+    }
+
+    public function selectGameAttribute($attributeValue)
+    {
+        $this->game_attribute_value = $attributeValue;
     }
 
     public function updatedNumberOfPlayers()

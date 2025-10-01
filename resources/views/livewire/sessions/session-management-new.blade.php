@@ -202,15 +202,10 @@
                                             <!-- Session Info Card -->
                                             <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-4">
                                                 <div class="space-y-3">
-                                                    <div class="flex justify-between items-center">
-                                                        <span class="text-sm font-medium text-red-800 dark:text-red-200">Game:</span>
-                                                        <span class="text-sm text-red-600 dark:text-red-300 font-medium">{{ $activeSession->game_name }}</span>
-                                                    </div>
-                                                    
                                                     @if($activeSession->game && $activeSession->game_attribute_value)
                                                         <div class="flex justify-between items-center">
-                                                            <span class="text-sm font-medium text-red-800 dark:text-red-200">{{ $activeSession->game->getPricingTypeLabel() }}:</span>
-                                                            <span class="text-sm text-red-600 dark:text-red-300">{{ $activeSession->game_attribute_value }} {{ $activeSession->game->getAttributeUnit() }}</span>
+                                                            <span class="text-sm font-medium text-red-800 dark:text-red-200">Game:</span>
+                                                            <span class="text-sm text-red-600 dark:text-red-300 font-medium">{{ $activeSession->game_name }} ({{ $activeSession->game_attribute_value }})</span>
                                                         </div>
                                                         
                                                         <div class="flex justify-between items-center">
@@ -219,13 +214,8 @@
                                                         </div>
                                                         
                                                         <div class="flex justify-between items-center">
-                                                            <span class="text-sm font-medium text-red-800 dark:text-red-200">Game Price ({{ $activeSession->number_of_players }}x):</span>
-                                                            <span class="text-sm text-red-600 dark:text-red-300 font-medium">{{ number_format($activeSession->calculateGamePrice()) }} IQD</span>
-                                                        </div>
-                                                        
-                                                        <div class="flex justify-between items-center">
-                                                            <span class="text-sm font-medium text-red-800 dark:text-red-200">Seat Price:</span>
-                                                            <span class="text-sm text-red-600 dark:text-red-300 font-medium">{{ number_format($activeSession->calculateSeatPrice()) }} IQD</span>
+                                                            <span class="text-sm font-medium text-red-800 dark:text-red-200">Seat:</span>
+                                                            <span class="text-sm text-red-600 dark:text-red-300 font-medium">{{ $activeSession->seat->getSeatTypeLabel() }}</span>
                                                         </div>
                                                     @endif
                                                     
@@ -246,6 +236,7 @@
                                                 </div>
                                             </div>
                                     
+
                                             <!-- Action Buttons -->
                                             <div class="space-y-2">
                                                 <button wire:click="openEndModal({{ $activeSession->id }})" 
@@ -360,7 +351,7 @@
             <div wire:poll.30s="loadDashboardData"></div>
 
             <!-- Include all the improved modals -->
-            @include('livewire.sessions.session-management-modals-improved')
+            @include('livewire.sessions.session-management-modals-improved', ['games' => $games])
         </div>
     </div>
 </div>
