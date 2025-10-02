@@ -225,7 +225,7 @@ class SessionManagement extends Component
             return;
         }
 
-        // Calculate game price (single player base price)
+        // Calculate initial pricing (will be recalculated when session ends)
         $gamePrice = $game->calculatePrice($this->game_attribute_value);
         $seatPrice = $seat->hourly_rate;  // Base seat price per hour
         $finalPrice = max($gamePrice, $seatPrice);

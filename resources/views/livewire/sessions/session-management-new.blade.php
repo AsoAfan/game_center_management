@@ -226,7 +226,7 @@
                                                     
                                                     <div class="flex justify-between items-center">
                                                         <span class="text-sm font-medium text-red-800 dark:text-red-200">Duration:</span>
-                                                        <span class="text-sm text-red-600 dark:text-red-300 font-medium">{{ $activeSession->calculateDuration() }} min</span>
+                                                        <span class="text-sm text-red-600 dark:text-red-300 font-medium">{{ $activeSession->getFormattedDuration() }}</span>
                                                     </div>
                                                     
                                                     <div class="flex justify-between items-center border-t border-red-200 dark:border-red-700 pt-2">
@@ -307,7 +307,7 @@
                                                             {{ number_format($session->total_amount ?? $session->calculateTotal()) }} IQD
                                                         </p>
                                                         <p class="text-sm text-gray-500 dark:text-gray-400">
-                                                            {{ $session->calculateDuration() }} min
+                                                            {{ $session->getFormattedDuration() }}
                                                         </p>
                                                     </div>
                                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
