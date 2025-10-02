@@ -12,17 +12,31 @@ class SeatManagement extends Component
     use WithPagination;
 
     public $search = '';
+
     public $filterStatus = '';
+
     public $filterConsole = '';
+
     public $showCreateModal = false;
+
     public $showEditModal = false;
+
     public $editingSeat = null;
+
     // Form fields
     public $name = '';
+
     public $console_id = '';
+
     public $hourly_rate = '';
+
     public $notes = '';
+
     public $status = 'available';
+
+    public $description = '';
+
+    public $is_active = true;
 
     protected $rules = [
         'name' => 'required|string|max:255',
@@ -71,6 +85,8 @@ class SeatManagement extends Component
         $this->hourly_rate = $seat->hourly_rate;
         $this->notes = $seat->notes;
         $this->status = $seat->status;
+        $this->description = $seat->description ?? '';
+        $this->is_active = $seat->is_active;
         $this->showEditModal = true;
     }
 
@@ -89,6 +105,8 @@ class SeatManagement extends Component
         $this->hourly_rate = '';
         $this->notes = '';
         $this->status = 'available';
+        $this->description = '';
+        $this->is_active = true;
     }
 
     public function createSeat()
@@ -101,6 +119,8 @@ class SeatManagement extends Component
             'hourly_rate' => $this->hourly_rate,
             'notes' => $this->notes,
             'status' => $this->status,
+            'description' => $this->description,
+            'is_active' => $this->is_active,
         ]);
 
         $this->closeModals();
@@ -117,6 +137,8 @@ class SeatManagement extends Component
             'hourly_rate' => $this->hourly_rate,
             'notes' => $this->notes,
             'status' => $this->status,
+            'description' => $this->description,
+            'is_active' => $this->is_active,
         ]);
 
         $this->closeModals();

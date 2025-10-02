@@ -350,8 +350,24 @@
             <!-- Auto-refresh every 30 seconds -->
             <div wire:poll.30s="loadDashboardData"></div>
 
-            <!-- Include all the improved modals -->
-            @include('livewire.sessions.session-management-modals-improved', ['games' => $games])
+            <!-- Include independent modals -->
+            @include('components.modals.session-start-modal')
+            @include('components.modals.session-end-modal')
+            @include('components.modals.session-purchase-modal')
+            @include('components.modals.session-end-with-purchase-modal')
         </div>
     </div>
 </div>
+
+<script>
+// Modal event handling
+document.addEventListener('livewire:init', function() {
+    // Listen for modal open events from Livewire
+    Livewire.on('open-modal', (event) => {
+        const modalId = event.modalId;
+        if (modalId && window.ModalManager) {
+            window.ModalManager.open(modalId);
+        }
+    });
+});
+</script>

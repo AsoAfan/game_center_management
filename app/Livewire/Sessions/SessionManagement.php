@@ -16,25 +16,35 @@ class SessionManagement extends Component
     use WithPagination;
 
     public $search = '';
+
     public $filterStatus = '';
+
     public $purchase_product_search = '';
-    public $showStartModal = false;
-    public $showEndModal = false;
-    public $showPurchaseModal = false;
-    public $showEndWithPurchaseModal = false;
+
     public $selectedSeat = null;
+
     public $selectedSession = null;
+
     // Start session form
     public $seat_id = '';
+
     public $game_id = '';
+
     public $game_name = '';
+
     public $game_attribute_value = '';
+
     public $number_of_players = 1;
+
     public $hourly_rate = '';
+
     public $notes = '';
+
     // Purchase form
     public $purchase_product_id = '';
+
     public $purchase_quantity = 1;
+
     public $purchase_notes = '';
 
     protected $rules = [
@@ -61,6 +71,51 @@ class SessionManagement extends Component
         'number_of_players.min' => 'Number of players must be at least 1.',
         'number_of_players.max' => 'Number of players cannot exceed 4.',
     ];
+
+    public function mount()
+    {
+        // Ensure clean state on component mount
+        $this->resetModalState();
+    }
+
+    public function resetModalState()
+    {
+        $this->selectedSeat = null;
+        $this->selectedSession = null;
+        $this->seat_id = '';
+        $this->game_id = '';
+        $this->game_name = '';
+        $this->game_attribute_value = '';
+        $this->number_of_players = 1;
+        $this->notes = '';
+    }
+
+    public function refreshComponent()
+    {
+        $this->resetModalState();
+    }
+
+    public function forceRefresh()
+    {
+        // Force refresh the component state
+        $this->resetModalState();
+        $this->render();
+    }
+
+    public function refreshData()
+    {
+        // This method is called by the refresh button
+        $this->resetModalState();
+        $this->render();
+    }
+
+    public function updatedSeatId()
+    {
+        // Reset game selection when seat changes
+        $this->game_id = '';
+        $this->game_name = '';
+        $this->game_attribute_value = '';
+    }
 
     public function updatedGameId()
     {
@@ -92,27 +147,30 @@ class SessionManagement extends Component
         $this->resetPage();
     }
 
-    public function openStartModal(Seat $seat = null)
+    public function openStartModal(?Seat $seat = null)
     {
         $this->selectedSeat = $seat;
         $this->seat_id = $seat ? $seat->id : '';
+        $this->game_id = '';
         $this->game_name = '';
+        $this->game_attribute_value = '';
+        $this->number_of_players = 1;
         $this->notes = '';
-        $this->showStartModal = true;
+        $this->dispatch('open-modal', modalId: 'session-start-modal');
     }
 
     public function openEndModal(Session $session)
     {
         $this->selectedSession = $session;
         $this->number_of_players = $session->number_of_players;
-        $this->showEndModal = true;
+        $this->dispatch('open-modal', modalId: 'session-end-modal');
     }
 
     public function openPurchaseModal(Session $session)
     {
         $this->selectedSession = $session;
         $this->resetPurchaseForm();
-        $this->showPurchaseModal = true;
+        $this->dispatch('open-modal', modalId: 'session-purchase-modal');
     }
 
     public function openEndWithPurchaseModal(Session $session)
@@ -120,15 +178,11 @@ class SessionManagement extends Component
         $this->selectedSession = $session;
         $this->number_of_players = $session->number_of_players;
         $this->resetPurchaseForm();
-        $this->showEndWithPurchaseModal = true;
+        $this->dispatch('open-modal', modalId: 'session-end-with-purchase-modal');
     }
 
     public function closeModals()
     {
-        $this->showStartModal = false;
-        $this->showEndModal = false;
-        $this->showPurchaseModal = false;
-        $this->showEndWithPurchaseModal = false;
         $this->selectedSeat = null;
         $this->selectedSession = null;
         $this->resetForm();
@@ -167,6 +221,7 @@ class SessionManagement extends Component
 
         if ($seat->status !== 'available') {
             session()->flash('error', 'This seat is not available!');
+
             return;
         }
 
@@ -207,13 +262,15 @@ class SessionManagement extends Component
 
     public function updatePlayerCount(Session $session, int $players)
     {
-        if (!$session->game || !$session->game->supports_multiplayer) {
+        if (! $session->game || ! $session->game->supports_multiplayer) {
             session()->flash('error', 'This game does not support multiple players!');
+
             return;
         }
 
         if ($players < 1 || $players > 4) {
             session()->flash('error', 'Number of players must be between 1 and 4!');
+
             return;
         }
 
@@ -229,7 +286,7 @@ class SessionManagement extends Component
             'final_price' => $finalPrice,
         ]);
 
-        session()->flash('message', "Updated to {$players} player" . ($players > 1 ? 's' : '') . '! New total: ' . number_format($finalPrice) . ' IQD');
+        session()->flash('message', "Updated to {$players} player".($players > 1 ? 's' : '').'! New total: '.number_format($finalPrice).' IQD');
     }
 
     public function selectPlayerCount($players)
@@ -266,13 +323,13 @@ class SessionManagement extends Component
 
     public function endSession()
     {
-        if (!$this->selectedSession) {
+        if (! $this->selectedSession) {
             return;
         }
 
         // Update the number of players before ending the session
         $this->selectedSession->update([
-            'number_of_players' => $this->number_of_players
+            'number_of_players' => $this->number_of_players,
         ]);
 
         $seatName = $this->selectedSession->seat->name;
@@ -307,7 +364,8 @@ class SessionManagement extends Component
         // Custom validation for stock
         $product = Product::findOrFail($this->purchase_product_id);
         if ($this->purchase_quantity > $product->stock_quantity) {
-            $this->addError('purchase_quantity', 'Quantity cannot exceed available stock (' . $product->stock_quantity . ' units).');
+            $this->addError('purchase_quantity', 'Quantity cannot exceed available stock ('.$product->stock_quantity.' units).');
+
             return;
         }
 
@@ -355,7 +413,8 @@ class SessionManagement extends Component
         // Custom validation for stock
         $product = Product::findOrFail($this->purchase_product_id);
         if ($this->purchase_quantity > $product->stock_quantity) {
-            $this->addError('purchase_quantity', 'Quantity cannot exceed available stock (' . $product->stock_quantity . ' units).');
+            $this->addError('purchase_quantity', 'Quantity cannot exceed available stock ('.$product->stock_quantity.' units).');
+
             return;
         }
 
@@ -363,7 +422,7 @@ class SessionManagement extends Component
             DB::transaction(function () use ($product) {
                 // Update the number of players before ending the session
                 $this->selectedSession->update([
-                    'number_of_players' => $this->number_of_players
+                    'number_of_players' => $this->number_of_players,
                 ]);
 
                 $totalAmount = $product->price * $this->purchase_quantity;
@@ -406,9 +465,9 @@ class SessionManagement extends Component
         $sessions = Session::with(['seat.console'])
             ->when($this->search, function ($query) {
                 $query
-                    ->where('game_name', 'like', '%' . $this->search . '%')
+                    ->where('game_name', 'like', '%'.$this->search.'%')
                     ->orWhereHas('seat', function ($q) {
-                        $q->where('name', 'like', '%' . $this->search . '%');
+                        $q->where('name', 'like', '%'.$this->search.'%');
                     });
             })
             ->when($this->filterStatus, function ($query) {
@@ -444,7 +503,7 @@ class SessionManagement extends Component
     public function getAvailableGamesForSeat($seatId)
     {
         $seat = Seat::find($seatId);
-        if (!$seat) {
+        if (! $seat) {
             return collect();
         }
 

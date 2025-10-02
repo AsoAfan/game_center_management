@@ -11,24 +11,46 @@ class ProductManagement extends Component
     use WithPagination;
 
     public $search = '';
+
     public $filterCategory = '';
+
     public $filterStock = '';
+
     public $showCreateModal = false;
+
     public $showEditModal = false;
+
     public $showStockModal = false;
+
     public $editingProduct = null;
+
     // Form fields
     public $name = '';
+
     public $category = '';
+
     public $description = '';
+
     public $price = '';
+
     public $cost_price = '';
+
     public $stock_quantity = '';
+
     public $min_stock = 5;
+
     public $is_active = true;
+
     // Stock adjustment
     public $stock_adjustment = '';
+
     public $adjustment_type = 'add';  // add or subtract
+
+    public $stock_adjustment_type = 'add';
+
+    public $stock_adjustment_quantity = '';
+
+    public $stock_adjustment_reason = '';
 
     protected $rules = [
         'name' => 'required|string|max:255',
@@ -81,6 +103,9 @@ class ProductManagement extends Component
         $this->editingProduct = $product;
         $this->stock_adjustment = '';
         $this->adjustment_type = 'add';
+        $this->stock_adjustment_type = 'add';
+        $this->stock_adjustment_quantity = '';
+        $this->stock_adjustment_reason = '';
         $this->showStockModal = true;
     }
 
@@ -105,6 +130,9 @@ class ProductManagement extends Component
         $this->is_active = true;
         $this->stock_adjustment = '';
         $this->adjustment_type = 'add';
+        $this->stock_adjustment_type = 'add';
+        $this->stock_adjustment_quantity = '';
+        $this->stock_adjustment_reason = '';
     }
 
     public function createProduct()

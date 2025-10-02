@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Model;
 
 class Seat extends Model
 {
@@ -87,5 +87,10 @@ class Seat extends Model
     public function getSeatTypeLabel(): string
     {
         return $this->isVip() ? 'VIP' : 'Normal';
+    }
+
+    public function isGameAvailable($gameId): bool
+    {
+        return $this->games()->where('game_id', $gameId)->wherePivot('is_available', true)->exists();
     }
 }

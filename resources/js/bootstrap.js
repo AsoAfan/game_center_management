@@ -1,12 +1,27 @@
 import axios from 'axios';
-import Alpine from 'alpinejs';
 
 window.axios = axios;
-window.Alpine = Alpine;
-
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
-// Defer Alpine.js start to prevent conflicts with Livewire
-document.addEventListener('DOMContentLoaded', function() {
-    Alpine.start();
-});
+// Global modal management
+window.ModalManager = {
+    open(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.dispatchEvent(new CustomEvent('open-modal'));
+        }
+    },
+    
+    close(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.dispatchEvent(new CustomEvent('close-modal'));
+        }
+    },
+    
+    closeAll() {
+        document.querySelectorAll('[id$="-modal"]').forEach(modal => {
+            modal.dispatchEvent(new CustomEvent('close-modal'));
+        });
+    }
+};

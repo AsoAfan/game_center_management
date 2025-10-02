@@ -12,22 +12,35 @@ class GameManagement extends Component
     use WithPagination;
 
     public $search = '';
+
     public $filterCategory = '';
-    public $showCreateModal = false;
-    public $showEditModal = false;
-    public $showAvailabilityModal = false;
+
     public $editingGame = null;
+
     public $selectedGameForAvailability = null;
+
+    public $seatAvailability = [];
+
     // Form fields
     public $name = '';
+
     public $category = '';
+
     public $pricing_type = '';
+
     public $supports_multiplayer = false;
+
     public $pricing_tiers = [];
+
     public $description = '';
+
     public $is_active = true;
+
+    public $attribute_unit = '';
+
     // Pricing tier management
     public $new_tier_attribute_value = '';
+
     public $new_tier_price = '';
 
     protected function rules()
@@ -51,7 +64,27 @@ class GameManagement extends Component
 
     public function mount()
     {
-        // Load initial data
+        // Load initial data and ensure clean state
+        $this->resetModalState();
+    }
+
+    public function resetModalState()
+    {
+        $this->editingGame = null;
+        $this->selectedGameForAvailability = null;
+        $this->seatAvailability = [];
+    }
+
+    public function refreshComponent()
+    {
+        $this->resetModalState();
+    }
+
+    public function forceRefresh()
+    {
+        // Force refresh the component state
+        $this->resetModalState();
+        $this->render();
     }
 
     public function updatedSearch()
@@ -69,9 +102,9 @@ class GameManagement extends Component
         $this->resetForm();
         // Initialize with one empty pricing tier
         $this->pricing_tiers = [
-            ['attribute_value' => '', 'price' => '']
+            ['attribute_value' => '', 'price' => ''],
         ];
-        $this->showCreateModal = true;
+        $this->dispatch('open-modal', modalId: 'game-create-modal');
     }
 
     public function openEditModal(Game $game)
@@ -84,14 +117,12 @@ class GameManagement extends Component
         $this->pricing_tiers = $game->pricing_tiers ?? [];
         $this->description = $game->description;
         $this->is_active = $game->is_active;
-        $this->showEditModal = true;
+        $this->attribute_unit = $game->attribute_unit ?? '';
+        $this->dispatch('open-modal', modalId: 'game-edit-modal');
     }
 
     public function closeModals()
     {
-        $this->showCreateModal = false;
-        $this->showEditModal = false;
-        $this->showAvailabilityModal = false;
         $this->editingGame = null;
         $this->selectedGameForAvailability = null;
         $this->resetForm();
@@ -106,8 +137,10 @@ class GameManagement extends Component
         $this->pricing_tiers = [];
         $this->description = '';
         $this->is_active = true;
+        $this->attribute_unit = '';
         $this->new_tier_attribute_value = '';
         $this->new_tier_price = '';
+        $this->seatAvailability = [];
     }
 
     public function addPricingTier()
@@ -145,6 +178,7 @@ class GameManagement extends Component
             'pricing_tiers' => $this->pricing_tiers,
             'description' => $this->description,
             'is_active' => $this->is_active,
+            'attribute_unit' => $this->attribute_unit,
         ]);
 
         $this->closeModals();
@@ -171,6 +205,7 @@ class GameManagement extends Component
             'pricing_tiers' => $this->pricing_tiers,
             'description' => $this->description,
             'is_active' => $this->is_active,
+            'attribute_unit' => $this->attribute_unit,
         ]);
 
         $this->closeModals();
@@ -187,7 +222,17 @@ class GameManagement extends Component
     public function openAvailabilityModal(Game $game)
     {
         $this->selectedGameForAvailability = $game;
-        $this->showAvailabilityModal = true;
+
+        // Initialize seat availability array
+        $this->seatAvailability = [];
+        $seats = Seat::where('is_active', true)->get();
+
+        foreach ($seats as $seat) {
+            $isAvailable = $game->seats()->where('seat_id', $seat->id)->wherePivot('is_available', true)->exists();
+            $this->seatAvailability[$seat->id] = $isAvailable;
+        }
+
+        $this->dispatch('open-modal', modalId: 'game-availability-modal');
     }
 
     public function toggleGameAvailability(Game $game, Seat $seat)
@@ -212,6 +257,26 @@ class GameManagement extends Component
         session()->flash('message', "Availability updated for {$seat->name}!");
     }
 
+    public function setGameAvailability(Game $game, Seat $seat, $isAvailable)
+    {
+        $currentAvailability = $game->seats()->where('seat_id', $seat->id)->first();
+
+        if ($currentAvailability) {
+            // Update existing availability
+            $game->seats()->updateExistingPivot($seat->id, [
+                'is_available' => $isAvailable,
+                'updated_at' => now(),
+            ]);
+        } else {
+            // Add new availability
+            $game->seats()->attach($seat->id, [
+                'is_available' => $isAvailable,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    }
+
     public function setAllSeatsAvailable(Game $game)
     {
         $seats = Seat::where('is_active', true)->get();
@@ -222,7 +287,7 @@ class GameManagement extends Component
                     'is_available' => true,
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]
+                ],
             ]);
         }
 
@@ -237,6 +302,28 @@ class GameManagement extends Component
         );
 
         session()->flash('message', 'Game is now unavailable on all seats!');
+    }
+
+    public function saveSeatAvailability()
+    {
+        if (!$this->selectedGameForAvailability) {
+            return;
+        }
+
+        $game = $this->selectedGameForAvailability;
+
+        // Update seat availability based on the form data
+        foreach ($this->seatAvailability as $seatId => $isAvailable) {
+            $seat = Seat::find($seatId);
+            if ($seat) {
+                $this->setGameAvailability($game, $seat, $isAvailable);
+            }
+        }
+
+        $this->selectedGameForAvailability = null;
+        $this->seatAvailability = [];
+
+        session()->flash('message', 'Seat availability updated successfully!');
     }
 
     public function render()

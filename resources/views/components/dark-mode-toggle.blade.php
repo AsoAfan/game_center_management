@@ -15,7 +15,7 @@
             
             // Watch for changes
             this.$watch('darkMode', value => {
-                localStorage.setItem('darkMode', value);
+                localStorage.setItem('darkMode', value.toString());
                 if (value) {
                     document.documentElement.classList.add('dark');
                 } else {
