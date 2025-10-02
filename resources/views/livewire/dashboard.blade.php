@@ -168,9 +168,9 @@
                                         <div class="text-sm font-medium text-gray-900 dark:text-white">
                                             {{ $session->seat->name }} ({{ $session->seat->getSeatTypeLabel() }})
                                         </div>
-                                        <div class="text-sm text-gray-500 dark:text-gray-400">
+                                        <div class="text-sm text-gray-500 dark:text-gray-400 truncate">
                                             @if($session->game_name)
-                                                {{ $session->game_name }} @if($session->game_attribute_value) - {{ $session->game_attribute_value }} @endif
+                                                {{ $session->game_name }}@if($session->game_attribute_value) ({{ $session->game_attribute_value }})@endif
                                             @else
                                                 No game specified
                                             @endif

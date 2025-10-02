@@ -29,51 +29,63 @@
                     @if($selectedSession->game && $selectedSession->game_attribute_value)
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600 dark:text-gray-400">Game:</span>
-                            <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->game_name }} ({{ $selectedSession->game_attribute_value }})</span>
+                            <span class="font-medium text-gray-900 dark:text-white truncate ml-2">{{ $selectedSession->game_name }} ({{ $selectedSession->game_attribute_value }})</span>
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-gray-600 dark:text-gray-400">Players:</span>
                             <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->number_of_players }} Player{{ $selectedSession->number_of_players > 1 ? 's' : '' }}</span>
                         </div>
                     @endif
-                       <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
-                           <span class="text-gray-600 dark:text-gray-400 font-semibold">Duration:</span>
-                           <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->calculateDuration() }} minutes ({{ round($selectedSession->calculateDuration() / 60, 1) }} hours)</span>
-                       </div>
+                       @if($selectedSession->game && $selectedSession->game->pricing_type === 'gametime')
+                           <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
+                               <span class="text-gray-600 dark:text-gray-400 font-semibold">Play Time:</span>
+                               <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->getFormattedDuration() }}</span>
+                           </div>
+                           <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
+                               <span class="text-gray-600 dark:text-gray-400 font-semibold">Time Used:</span>
+                               <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->calculateDuration() % $selectedSession->game_attribute_value }}/{{ $selectedSession->game_attribute_value }} minutes</span>
+                           </div>
+                           <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
+                               <span class="text-gray-600 dark:text-gray-400 font-semibold">Sessions:</span>
+                               <span class="font-medium text-gray-900 dark:text-white">{{ floor($selectedSession->calculateDuration() / $selectedSession->game_attribute_value) }} session{{ floor($selectedSession->calculateDuration() / $selectedSession->game_attribute_value) > 1 ? 's' : '' }}</span>
+                           </div>
+                           <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
+                               <span class="text-gray-600 dark:text-gray-400 font-semibold">Price per Session:</span>
+                               <span class="font-medium text-gray-900 dark:text-white">{{ number_format($selectedSession->getPricePerTimeBlock()) }} IQD</span>
+                           </div>
+                       @else
+                           <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
+                               <span class="text-gray-600 dark:text-gray-400 font-semibold">Play Time:</span>
+                               <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->getFormattedDuration() }}</span>
+                           </div>
+                       @endif
                        @if($selectedSession->game && ($selectedSession->game->pricing_type === 'matches' || $selectedSession->game->pricing_type === 'halftime'))
                            @if($selectedSession->game->pricing_type === 'matches')
                                <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
-                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Matches Played:</span>
-                                   <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->getMatchesPlayed() }} match{{ $selectedSession->getMatchesPlayed() > 1 ? 'es' : '' }}</span>
+                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Games Played:</span>
+                                   <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->getMatchesPlayed() }} game{{ $selectedSession->getMatchesPlayed() > 1 ? 's' : '' }}</span>
                                </div>
                                <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
-                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Price per Match:</span>
+                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Price per Game:</span>
                                    <span class="font-medium text-gray-900 dark:text-white">{{ number_format($selectedSession->getSessionSummary()['price_per_match']) }} IQD</span>
                                </div>
                            @elseif($selectedSession->game->pricing_type === 'halftime')
                                <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
-                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Matches Played:</span>
-                                   <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->getMatchesPlayed() }} match{{ $selectedSession->getMatchesPlayed() > 1 ? 'es' : '' }}</span>
+                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Games Played:</span>
+                                   <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->getMatchesPlayed() }} game{{ $selectedSession->getMatchesPlayed() > 1 ? 's' : '' }}</span>
                                </div>
                                <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
-                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Match Duration:</span>
-                                   <span class="font-medium text-gray-900 dark:text-white">
-                                       @if($selectedSession->game->name === 'FIFA 26' || str_contains(strtolower($selectedSession->game->name), 'fifa'))
-                                           {{ $selectedSession->game_attribute_value * 2 }} minutes ({{ $selectedSession->game_attribute_value }} min per half)
-                                       @else
-                                           {{ $selectedSession->game_attribute_value }} minutes
-                                       @endif
-                                   </span>
-                               </div>
-                               <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-600 pt-2">
-                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Price per Match:</span>
+                                   <span class="text-gray-600 dark:text-gray-400 font-semibold">Price per Game:</span>
                                    <span class="font-medium text-gray-900 dark:text-white">{{ number_format($selectedSession->game->calculatePrice($selectedSession->game_attribute_value)) }} IQD</span>
                                </div>
                            @endif
                        @endif
                        <div class="flex justify-between items-center border-t-2 border-green-200 dark:border-green-600 pt-2">
                            <span class="text-gray-900 dark:text-white font-bold text-lg">Total Price:</span>
-                           <span class="font-bold text-green-600 dark:text-green-400 text-lg">{{ number_format($selectedSession->calculateTotal()) }} IQD</span>
+                           <div class="text-right">
+                               <div class="font-bold text-green-600 dark:text-green-400 text-lg">{{ number_format($selectedSession->calculateTotal()) }} IQD</div>
+                               <div class="text-xs text-gray-500 dark:text-gray-400">Actual: {{ number_format($selectedSession->getActualTotal(), 2) }} IQD</div>
+                           </div>
                        </div>
                 </div>
             </div>

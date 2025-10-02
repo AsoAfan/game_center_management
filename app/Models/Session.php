@@ -151,6 +151,11 @@ class Session extends Model
         // For active sessions, always recalculate based on current duration
         if ($this->status === 'active') {
             if ($this->game && $this->game_attribute_value) {
+                // For real-time games (like COD), use time-based pricing
+                if ($this->game->pricing_type === 'gametime') {
+                    return $this->calculateRealTimeGamePrice();
+                }
+
                 // For games with dynamic pricing (like FIFA matches), calculate based on actual duration
                 if ($this->game->pricing_type === 'matches' || $this->game->pricing_type === 'halftime') {
                     return $this->calculateDynamicGamePrice();
@@ -167,7 +172,7 @@ class Session extends Model
             $duration = $this->calculateDuration();
             $hours = $duration / 60;
 
-            return round($hours * $this->hourly_rate, 2);
+            return $this->roundToIQD($hours * $this->hourly_rate);
         }
 
         // For completed sessions, use the stored final_price
@@ -177,6 +182,11 @@ class Session extends Model
 
         // Fallback calculation for completed sessions without final_price
         if ($this->game && $this->game_attribute_value) {
+            // For real-time games (like COD), use time-based pricing
+            if ($this->game->pricing_type === 'gametime') {
+                return $this->calculateRealTimeGamePrice();
+            }
+
             if ($this->game->pricing_type === 'matches' || $this->game->pricing_type === 'halftime') {
                 return $this->calculateDynamicGamePrice();
             }
@@ -190,7 +200,37 @@ class Session extends Model
         $duration = $this->calculateDuration();
         $hours = $duration / 60;
 
-        return round($hours * $this->hourly_rate, 2);
+        return $this->roundToIQD($hours * $this->hourly_rate);
+    }
+
+    public function calculateRealTimeGamePrice(): float
+    {
+        if (!$this->game || !$this->game_attribute_value) {
+            return 0;
+        }
+
+        // Calculate actual session duration
+        $totalDuration = $this->calculateDuration();
+
+        // For real-time games (like COD), calculate based on proportional time usage
+        if ($this->game->pricing_type === 'gametime') {
+            // Get the base price per time block from the game
+            $basePricePerBlock = $this->game->calculatePrice($this->game_attribute_value);
+
+            // Calculate proportional price based on actual time used
+            $proportionalPrice = ($totalDuration / $this->game_attribute_value) * $basePricePerBlock;
+
+            // Apply multipliers
+            $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
+            $playerMultiplier = $this->number_of_players;
+
+            return $this->roundToIQD($proportionalPrice * $seatMultiplier * $playerMultiplier);
+        }
+
+        // Fallback to seat-based pricing for other real-time games
+        $hours = $totalDuration / 60;
+
+        return $this->roundToIQD($hours * $this->hourly_rate);
     }
 
     public function calculateGamePrice(): float
@@ -224,7 +264,7 @@ class Session extends Model
         if ($this->game->pricing_type === 'matches') {
             // Match duration is typically 30 minutes (2 halves of 15 minutes each)
             $matchDuration = 30;  // minutes per match
-            $matchesPlayed = ceil($totalDuration / $matchDuration);
+            $matchesPlayed = floor($totalDuration / $matchDuration);
 
             // Get base price per match from the game
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
@@ -233,7 +273,7 @@ class Session extends Model
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
             $playerMultiplier = $this->number_of_players;
 
-            return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
+            return $this->roundToIQD($basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier);
         }
 
         // For FIFA 26 - use actual game settings timing
@@ -241,32 +281,32 @@ class Session extends Model
             // FIFA 26 match duration: game_attribute_value represents minutes per halftime
             // Complete match = 2 halves, so multiply by 2
             $fifaMatchDuration = $this->game_attribute_value * 2;  // minutes per complete FIFA match
-            $matchesPlayed = ceil($totalDuration / $fifaMatchDuration);
+            $matchesPlayed = floor($totalDuration / $fifaMatchDuration);
 
             // Use the game's base price per match (from pricing tiers)
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
             $playerMultiplier = $this->number_of_players;
 
-            return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
+            return $this->roundToIQD($basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier);
         }
 
         // For other halftime-based games (non-FIFA)
         if ($this->game->pricing_type === 'halftime') {
             $matchDuration = $this->game_attribute_value;  // e.g., 8 minutes per match
-            $matchesPlayed = ceil($totalDuration / $matchDuration);
+            $matchesPlayed = floor($totalDuration / $matchDuration);
 
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
             $playerMultiplier = $this->number_of_players;
 
-            return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
+            return $this->roundToIQD($basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier);
         }
 
         // Fallback to seat-based pricing for other dynamic games
         $hours = $totalDuration / 60;
 
-        return round($hours * $this->hourly_rate, 2);
+        return $this->roundToIQD($hours * $this->hourly_rate);
     }
 
     public function calculateSeatPrice(): float
@@ -281,7 +321,7 @@ class Session extends Model
             $hours = $duration / 60;
         }
 
-        return round($hours * $this->hourly_rate, 2);
+        return $this->roundToIQD($hours * $this->hourly_rate);
     }
 
     public function calculateFinalPrice(): float
@@ -346,7 +386,8 @@ class Session extends Model
         if ($this->game->pricing_type === 'matches') {
             $matchDuration = 30;  // minutes per match
 
-            return ceil($totalDuration / $matchDuration);
+            // Calculate approximate matches based on pure math time
+            return floor($totalDuration / $matchDuration);
         }
 
         // For FIFA 26 - use actual game settings timing
@@ -355,14 +396,16 @@ class Session extends Model
             // Complete match = 2 halves, so multiply by 2
             $fifaMatchDuration = $this->game_attribute_value * 2;
 
-            return ceil($totalDuration / $fifaMatchDuration);
+            // Calculate approximate matches based on pure math time
+            return floor($totalDuration / $fifaMatchDuration);
         }
 
         // For other halftime-based games (non-FIFA)
         if ($this->game->pricing_type === 'halftime') {
             $matchDuration = $this->game_attribute_value;
 
-            return ceil($totalDuration / $matchDuration);
+            // Calculate approximate matches based on pure math time
+            return floor($totalDuration / $matchDuration);
         }
 
         return 1;  // Default to 1 for other game types
@@ -399,5 +442,134 @@ class Session extends Model
         }
 
         return $hours . 'h ' . $remainingMinutes . 'm';
+    }
+
+    public function getTimeBlocksUsed(): float
+    {
+        if (!$this->game || $this->game->pricing_type !== 'gametime') {
+            return 0;
+        }
+
+        $totalDuration = $this->calculateDuration();
+
+        return round($totalDuration / $this->game_attribute_value, 2);
+    }
+
+    public function getPricePerTimeBlock(): float
+    {
+        if (!$this->game || $this->game->pricing_type !== 'gametime') {
+            return 0;
+        }
+
+        return $this->game->calculatePrice($this->game_attribute_value);
+    }
+
+    public function roundToIQD(float $price): int
+    {
+        // Round to nearest 250 IQD (common Iraqi Dinar denomination)
+        return round($price / 250) * 250;
+    }
+
+    public function getActualTotal(): float
+    {
+        // Get the actual calculated price before IQD rounding
+        if ($this->status === 'active') {
+            if ($this->game && $this->game_attribute_value) {
+                // For real-time games (like COD), calculate based on proportional time usage
+                if ($this->game->pricing_type === 'gametime') {
+                    $basePricePerBlock = $this->game->calculatePrice($this->game_attribute_value);
+                    $proportionalPrice = ($this->calculateDuration() / $this->game_attribute_value) * $basePricePerBlock;
+                    $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
+                    $playerMultiplier = $this->number_of_players;
+
+                    return $proportionalPrice * $seatMultiplier * $playerMultiplier;
+                }
+
+                // For games with dynamic pricing (like FIFA matches), calculate based on actual duration
+                if ($this->game->pricing_type === 'matches' || $this->game->pricing_type === 'halftime') {
+                    return $this->calculateDynamicGamePriceActual();
+                }
+
+                // For fixed-duration games, use the original logic
+                $gamePrice = $this->calculateGamePrice();
+                $seatPrice = $this->calculateSeatPrice();
+
+                return max($gamePrice, $seatPrice);
+            }
+
+            // Fallback to seat-based pricing for non-game sessions
+            $duration = $this->calculateDuration();
+            $hours = $duration / 60;
+
+            return $hours * $this->hourly_rate;
+        }
+
+        // For completed sessions, use the stored final_price
+        if ($this->final_price) {
+            return $this->final_price;
+        }
+
+        // Fallback calculation for completed sessions without final_price
+        if ($this->game && $this->game_attribute_value) {
+            if ($this->game->pricing_type === 'matches' || $this->game->pricing_type === 'halftime') {
+                return $this->calculateDynamicGamePriceActual();
+            }
+
+            $gamePrice = $this->calculateGamePrice();
+            $seatPrice = $this->calculateSeatPrice();
+
+            return max($gamePrice, $seatPrice);
+        }
+
+        $duration = $this->calculateDuration();
+        $hours = $duration / 60;
+
+        return $hours * $this->hourly_rate;
+    }
+
+    private function calculateDynamicGamePriceActual(): float
+    {
+        if (!$this->game || !$this->game_attribute_value) {
+            return 0;
+        }
+
+        $totalDuration = $this->calculateDuration();
+
+        // For match-based games
+        if ($this->game->pricing_type === 'matches') {
+            $matchDuration = 30;
+            $matchesPlayed = floor($totalDuration / $matchDuration);
+            $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
+            $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
+            $playerMultiplier = $this->number_of_players;
+
+            return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
+        }
+
+        // For FIFA 26 - use actual game settings timing
+        if ($this->game->name === 'FIFA 26' || ($this->game->pricing_type === 'halftime' && str_contains(strtolower($this->game->name), 'fifa'))) {
+            $fifaMatchDuration = $this->game_attribute_value * 2;
+            $matchesPlayed = floor($totalDuration / $fifaMatchDuration);
+            $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
+            $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
+            $playerMultiplier = $this->number_of_players;
+
+            return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
+        }
+
+        // For other halftime-based games (non-FIFA)
+        if ($this->game->pricing_type === 'halftime') {
+            $matchDuration = $this->game_attribute_value;
+            $matchesPlayed = floor($totalDuration / $matchDuration);
+            $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
+            $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
+            $playerMultiplier = $this->number_of_players;
+
+            return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
+        }
+
+        $hours = $totalDuration / 60;
+
+        return $hours * $this->hourly_rate;
     }
 }

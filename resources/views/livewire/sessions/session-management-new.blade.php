@@ -205,7 +205,7 @@
                                                     @if($activeSession->game && $activeSession->game_attribute_value)
                                                         <div class="flex justify-between items-center">
                                                             <span class="text-sm font-medium text-red-800 dark:text-red-200">Game:</span>
-                                                            <span class="text-sm text-red-600 dark:text-red-300 font-medium">{{ $activeSession->game_name }} ({{ $activeSession->game_attribute_value }})</span>
+                                                            <span class="text-sm text-red-600 dark:text-red-300 font-medium truncate ml-2">{{ $activeSession->game_name }} ({{ $activeSession->game_attribute_value }})</span>
                                                         </div>
                                                         
                                                         <div class="flex justify-between items-center">
