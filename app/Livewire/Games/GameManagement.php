@@ -47,7 +47,7 @@ class GameManagement extends Component
     {
         // Filter out empty pricing tiers before validation
         $validTiers = array_filter($this->pricing_tiers, function ($tier) {
-            return !empty($tier['attribute_value']) && !empty($tier['price']);
+            return ! empty($tier['attribute_value']) && ! empty($tier['price']);
         });
 
         return [
@@ -162,7 +162,7 @@ class GameManagement extends Component
     {
         // Filter out empty pricing tiers
         $validTiers = array_filter($this->pricing_tiers, function ($tier) {
-            return !empty($tier['attribute_value']) && !empty($tier['price']);
+            return ! empty($tier['attribute_value']) && ! empty($tier['price']);
         });
 
         // Update pricing_tiers with only valid tiers
@@ -189,7 +189,7 @@ class GameManagement extends Component
     {
         // Filter out empty pricing tiers
         $validTiers = array_filter($this->pricing_tiers, function ($tier) {
-            return !empty($tier['attribute_value']) && !empty($tier['price']);
+            return ! empty($tier['attribute_value']) && ! empty($tier['price']);
         });
 
         // Update pricing_tiers with only valid tiers
@@ -214,7 +214,7 @@ class GameManagement extends Component
 
     public function toggleGameStatus(Game $game)
     {
-        $game->update(['is_active' => !$game->is_active]);
+        $game->update(['is_active' => ! $game->is_active]);
         $status = $game->is_active ? 'activated' : 'deactivated';
         session()->flash('message', "Game {$status} successfully!");
     }
@@ -242,7 +242,7 @@ class GameManagement extends Component
         if ($currentAvailability) {
             // Toggle existing availability
             $game->seats()->updateExistingPivot($seat->id, [
-                'is_available' => !$currentAvailability->pivot->is_available,
+                'is_available' => ! $currentAvailability->pivot->is_available,
                 'updated_at' => now(),
             ]);
         } else {
@@ -277,12 +277,18 @@ class GameManagement extends Component
         }
     }
 
-    public function setAllSeatsAvailable(Game $game)
+    public function setAllSeatsAvailable()
     {
+        if (! $this->selectedGameForAvailability) {
+            session()->flash('error', 'No game selected for availability management.');
+
+            return;
+        }
+
         $seats = Seat::where('is_active', true)->get();
 
         foreach ($seats as $seat) {
-            $game->seats()->syncWithoutDetaching([
+            $this->selectedGameForAvailability->seats()->syncWithoutDetaching([
                 $seat->id => [
                     'is_available' => true,
                     'created_at' => now(),
@@ -291,22 +297,47 @@ class GameManagement extends Component
             ]);
         }
 
+        // Update the seat availability array for the UI
+        foreach ($seats as $seat) {
+            $this->seatAvailability[$seat->id] = true;
+        }
+
         session()->flash('message', 'Game is now available on all seats!');
     }
 
-    public function setAllSeatsUnavailable(Game $game)
+    public function setAllSeatsUnavailable()
     {
-        $game->seats()->updateExistingPivot(
-            $game->seats()->pluck('seat_id')->toArray(),
-            ['is_available' => false, 'updated_at' => now()]
-        );
+        if (! $this->selectedGameForAvailability) {
+            session()->flash('error', 'No game selected for availability management.');
+
+            return;
+        }
+
+        $seats = Seat::where('is_active', true)->get();
+
+        foreach ($seats as $seat) {
+            $this->selectedGameForAvailability->seats()->syncWithoutDetaching([
+                $seat->id => [
+                    'is_available' => false,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+        }
+
+        // Update the seat availability array for the UI
+        foreach ($seats as $seat) {
+            $this->seatAvailability[$seat->id] = false;
+        }
 
         session()->flash('message', 'Game is now unavailable on all seats!');
     }
 
     public function saveSeatAvailability()
     {
-        if (!$this->selectedGameForAvailability) {
+        if (! $this->selectedGameForAvailability) {
+            session()->flash('error', 'No game selected for availability management.');
+
             return;
         }
 
@@ -320,8 +351,8 @@ class GameManagement extends Component
             }
         }
 
-        $this->selectedGameForAvailability = null;
-        $this->seatAvailability = [];
+        // Refresh the selected game to get updated data
+        $this->selectedGameForAvailability = $game->fresh();
 
         session()->flash('message', 'Seat availability updated successfully!');
     }
@@ -330,8 +361,8 @@ class GameManagement extends Component
     {
         $games = Game::when($this->search, function ($query) {
             $query
-                ->where('name', 'like', '%' . $this->search . '%')
-                ->orWhere('category', 'like', '%' . $this->search . '%');
+                ->where('name', 'like', '%'.$this->search.'%')
+                ->orWhere('category', 'like', '%'.$this->search.'%');
         })
             ->when($this->filterCategory, function ($query) {
                 $query->where('category', $this->filterCategory);
