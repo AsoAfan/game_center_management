@@ -233,7 +233,7 @@
             
             <!-- Modal Body -->
             <div class="flex-1 overflow-y-auto p-6">
-                <form id="session-purchase-form" wire:submit.prevent="addPurchaseToSession">
+                <form id="session-purchase-form" wire:submit.prevent="createSessionPurchase">
                     <div class="space-y-6">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Select Product</label>
