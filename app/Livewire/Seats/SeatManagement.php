@@ -170,7 +170,7 @@ class SeatManagement extends Component
         $seats = Seat::with('console')
             ->where('is_active', true)
             ->when($this->search, function ($query) {
-                $query->where('name', 'like', '%' . $this->search . '%');
+                $query->where('name', 'like', '%'.$this->search.'%');
             })
             ->when($this->filterStatus, function ($query) {
                 $query->where('status', $this->filterStatus);
@@ -178,7 +178,7 @@ class SeatManagement extends Component
             ->when($this->filterConsole, function ($query) {
                 $query->where('console_id', $this->filterConsole);
             })
-            ->orderBy('name')
+            ->orderByRaw('CAST(SUBSTRING(name, 4) AS INTEGER)')
             ->paginate(12);
 
         $consoles = Console::where('is_active', true)->orderBy('name')->get();

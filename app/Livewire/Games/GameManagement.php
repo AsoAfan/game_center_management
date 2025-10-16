@@ -372,7 +372,7 @@ class GameManagement extends Component
             ->paginate(15);
 
         $categories = Game::distinct()->pluck('category')->sort();
-        $seats = Seat::where('is_active', true)->orderBy('name')->get();
+        $seats = Seat::where('is_active', true)->orderByRaw('CAST(SUBSTRING(name, 4) AS INTEGER)')->get();
 
         return view('livewire.games.game-management', [
             'games' => $games,

@@ -283,6 +283,13 @@ class Session extends Model
             $fifaMatchDuration = $this->game_attribute_value * 2;  // minutes per complete FIFA match
             $matchesPlayed = floor($totalDuration / $fifaMatchDuration);
 
+            // If no complete matches have been played yet, fall back to seat-based pricing
+            if ($matchesPlayed == 0) {
+                $hours = $totalDuration / 60;
+
+                return $this->roundToIQD($hours * $this->hourly_rate);
+            }
+
             // Use the game's base price per match (from pricing tiers)
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
@@ -295,6 +302,13 @@ class Session extends Model
         if ($this->game->pricing_type === 'halftime') {
             $matchDuration = $this->game_attribute_value;  // e.g., 8 minutes per match
             $matchesPlayed = floor($totalDuration / $matchDuration);
+
+            // If no complete matches have been played yet, fall back to seat-based pricing
+            if ($matchesPlayed == 0) {
+                $hours = $totalDuration / 60;
+
+                return $this->roundToIQD($hours * $this->hourly_rate);
+            }
 
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;

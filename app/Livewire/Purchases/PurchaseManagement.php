@@ -14,20 +14,33 @@ class PurchaseManagement extends Component
     use WithPagination;
 
     public $search = '';
+
     public $filterType = '';
+
     public $standalone_product_search = '';
+
     public $session_product_search = '';
+
     public $showStandaloneModal = false;
+
     public $showSessionModal = false;
+
     public $selectedSession = null;
+
     // Standalone purchase form
     public $standalone_product_id = '';
+
     public $standalone_seat_id = '';
+
     public $standalone_quantity = 1;
+
     public $standalone_notes = '';
+
     // Session-attached purchase form
     public $session_product_id = '';
+
     public $session_quantity = 1;
+
     public $session_notes = '';
 
     protected $rules = [
@@ -112,7 +125,8 @@ class PurchaseManagement extends Component
         // Custom validation for stock
         $product = Product::findOrFail($this->standalone_product_id);
         if ($this->standalone_quantity > $product->stock_quantity) {
-            $this->addError('standalone_quantity', 'Quantity cannot exceed available stock (' . $product->stock_quantity . ' units).');
+            $this->addError('standalone_quantity', 'Quantity cannot exceed available stock ('.$product->stock_quantity.' units).');
+
             return;
         }
 
@@ -153,7 +167,8 @@ class PurchaseManagement extends Component
         // Custom validation for stock
         $product = Product::findOrFail($this->session_product_id);
         if ($this->session_quantity > $product->stock_quantity) {
-            $this->addError('session_quantity', 'Quantity cannot exceed available stock (' . $product->stock_quantity . ' units).');
+            $this->addError('session_quantity', 'Quantity cannot exceed available stock ('.$product->stock_quantity.' units).');
+
             return;
         }
 
@@ -189,9 +204,9 @@ class PurchaseManagement extends Component
         $purchases = Purchase::with(['product', 'session.seat', 'seat'])
             ->when($this->search, function ($query) {
                 $query->whereHas('product', function ($q) {
-                    $q->where('name', 'like', '%' . $this->search . '%');
+                    $q->where('name', 'like', '%'.$this->search.'%');
                 })->orWhereHas('seat', function ($q) {
-                    $q->where('name', 'like', '%' . $this->search . '%');
+                    $q->where('name', 'like', '%'.$this->search.'%');
                 });
             })
             ->when($this->filterType, function ($query) {
@@ -206,7 +221,7 @@ class PurchaseManagement extends Component
             ->orderBy('name')
             ->get();
 
-        $seats = Seat::where('is_active', true)->orderBy('name')->get();
+        $seats = Seat::where('is_active', true)->orderByRaw('CAST(SUBSTRING(name, 4) AS INTEGER)')->get();
 
         $activeSessions = Session::with(['seat'])
             ->where('status', 'active')
