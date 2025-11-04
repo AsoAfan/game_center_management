@@ -260,41 +260,117 @@
                                     </p>
                                 </div>
                             @elseif($editingType === 'password')
-                                <div>
-                                    <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                        New Password
-                                    </label>
-                                    <input type="password" 
-                                           wire:model="editingValue" 
-                                           class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all"
-                                           placeholder="Enter new password"
-                                           required>
-                                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400 flex items-center">
-                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                        </svg>
-                                        Enter a new password to change it. Leave blank to cancel.
-                                    </p>
+                                @php
+                                    $hasExistingPassword = \App\Models\Setting::where('key', $editingKey)->exists() && !empty(\App\Models\Setting::where('key', $editingKey)->first()?->value);
+                                @endphp
+                                <div class="space-y-4">
+                                    @if($hasExistingPassword)
+                                        <div>
+                                            <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                                Current Password <span class="text-red-500">*</span>
+                                            </label>
+                                            <input type="password" 
+                                                   wire:model="currentPassword" 
+                                                   class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all @error('currentPassword') border-red-500 @enderror {{ $passwordError ? 'border-red-500' : '' }}"
+                                                   placeholder="Enter your current password"
+                                                   required>
+                                            @error('currentPassword')
+                                                <p class="mt-1 text-xs text-red-600 dark:text-red-400 flex items-center">
+                                                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                    </svg>
+                                                    {{ $message }}
+                                                </p>
+                                            @enderror
+                                            @if($passwordError)
+                                                <div class="mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                                                    <p class="text-xs text-red-600 dark:text-red-400 flex items-center">
+                                                        <svg class="w-4 h-4 mr-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                        </svg>
+                                                        {{ $passwordError }}
+                                                    </p>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <div class="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
+                                            <p class="text-xs text-blue-800 dark:text-blue-200">
+                                                <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                </svg>
+                                                No password is currently set. You can set one now.
+                                            </p>
+                                        </div>
+                                    @endif
+                                    
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                            New Password <span class="text-red-500">*</span>
+                                        </label>
+                                        <input type="password" 
+                                               wire:model="newPassword" 
+                                               class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all @error('newPassword') border-red-500 @enderror"
+                                               placeholder="Enter new password (min 6 characters)"
+                                               required>
+                                        @error('newPassword')
+                                            <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                            Confirm New Password <span class="text-red-500">*</span>
+                                        </label>
+                                        <input type="password" 
+                                               wire:model="confirmPassword" 
+                                               class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all @error('confirmPassword') border-red-500 @enderror"
+                                               placeholder="Confirm your new password"
+                                               required>
+                                        @error('confirmPassword')
+                                            <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                        @enderror
+                                    </div>
+                                    
+                                    <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                        <p class="text-xs text-gray-600 dark:text-gray-400">
+                                            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                                            </svg>
+                                            Password must be at least 6 characters long.
+                                        </p>
+                                    </div>
                                 </div>
                             @elseif($editingType === 'time')
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                        Time
+                                        Time <span class="text-red-500">*</span>
                                     </label>
                                     <input type="time" 
                                            wire:model="editingValue" 
-                                           class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all">
+                                           class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all @error('editingValue') border-red-500 @enderror"
+                                           required>
+                                    @error('editingValue')
+                                        <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                    @enderror
+                                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                                        Format: 24-hour time (HH:MM)
+                                    </p>
                                 </div>
                             @elseif($editingType === 'number')
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                        Threshold (minutes)
+                                        Threshold (minutes) <span class="text-red-500">*</span>
                                     </label>
                                     <input type="number" 
                                            wire:model="editingValue" 
                                            min="1"
-                                           class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all"
-                                           placeholder="Enter minutes (e.g., 120)">
+                                           class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all @error('editingValue') border-red-500 @enderror"
+                                           placeholder="Enter minutes (e.g., 120)"
+                                           required>
+                                    @error('editingValue')
+                                        <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                    @enderror
                                     <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
                                         Sessions exceeding this duration will trigger reminders
                                     </p>
@@ -302,12 +378,16 @@
                             @else
                                 <div>
                                     <label class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                        Value
+                                        Value <span class="text-red-500">*</span>
                                     </label>
                                     <input type="text" 
                                            wire:model="editingValue" 
-                                           class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all"
-                                           placeholder="{{ $editingLabel }}">
+                                           class="block w-full px-4 py-3 border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:text-white transition-all @error('editingValue') border-red-500 @enderror"
+                                           placeholder="{{ $editingLabel }}"
+                                           required>
+                                    @error('editingValue')
+                                        <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                    @enderror
                                 </div>
                             @endif
                         </div>

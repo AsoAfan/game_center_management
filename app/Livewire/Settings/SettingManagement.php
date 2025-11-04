@@ -83,6 +83,14 @@ class SettingManagement extends Component
 
     public $editingType = 'text';
 
+    public $currentPassword = '';
+
+    public $newPassword = '';
+
+    public $confirmPassword = '';
+
+    public $passwordError = '';
+
     public function mount()
     {
         $this->loadSettings();
@@ -114,9 +122,13 @@ class SettingManagement extends Component
 
         $setting = $this->settings[$category][$key];
         $this->editingKey = $key;
-        // For password fields, don't show the hashed value
+        // For password fields, reset all password fields
         if ($setting['type'] === 'password') {
             $this->editingValue = '';
+            $this->currentPassword = '';
+            $this->newPassword = '';
+            $this->confirmPassword = '';
+            $this->passwordError = '';
         } elseif ($setting['type'] === 'checkbox') {
             // For checkboxes, convert to boolean
             $this->editingValue = ($setting['value'] === '1' || $setting['value'] === 'true' || $setting['value'] === 'on');
@@ -140,6 +152,10 @@ class SettingManagement extends Component
         $this->editingLabel = '';
         $this->editingDescription = '';
         $this->editingType = 'text';
+        $this->currentPassword = '';
+        $this->newPassword = '';
+        $this->confirmPassword = '';
+        $this->passwordError = '';
     }
 
     public function updateSetting()
@@ -150,31 +166,84 @@ class SettingManagement extends Component
 
         // Validate based on type
         if ($this->editingType === 'password') {
-            // Only update password if a new value was provided
-            if ($this->editingValue) {
-                Setting::set($this->editingKey, bcrypt($this->editingValue));
-                session()->flash('message', $this->editingLabel.' updated successfully!');
-            } else {
-                session()->flash('error', 'Please enter a new password to update.');
+            // Check if password already exists
+            $storedPassword = Setting::get($this->editingKey);
+            $hasExistingPassword = ! empty($storedPassword);
 
-                return;
+            // Validate password change - requires current password only if password exists
+            $validationRules = [
+                'newPassword' => 'required|string|min:6',
+                'confirmPassword' => 'required|string|same:newPassword',
+            ];
+
+            $validationMessages = [
+                'newPassword.required' => 'New password is required.',
+                'newPassword.min' => 'New password must be at least 6 characters.',
+                'confirmPassword.required' => 'Please confirm your new password.',
+                'confirmPassword.same' => 'New password and confirmation do not match.',
+            ];
+
+            if ($hasExistingPassword) {
+                $validationRules['currentPassword'] = 'required|string';
+                $validationMessages['currentPassword.required'] = 'Current password is required.';
             }
+
+            $this->validate($validationRules, $validationMessages);
+
+            if ($hasExistingPassword) {
+                // Verify current password
+                if (! \Hash::check($this->currentPassword, $storedPassword)) {
+                    $this->passwordError = 'Current password is incorrect. Please try again.';
+                    $this->currentPassword = '';
+
+                    return;
+                }
+            }
+
+            // Clear any previous password errors if validation passes
+            $this->passwordError = '';
+
+            // Update password
+            Setting::set($this->editingKey, bcrypt($this->newPassword));
+            session()->flash('message', $hasExistingPassword ? $this->editingLabel.' updated successfully!' : $this->editingLabel.' set successfully!');
         } elseif ($this->editingType === 'checkbox') {
             // Convert boolean to string
             Setting::set($this->editingKey, $this->editingValue ? '1' : '0');
             session()->flash('message', $this->editingLabel.' updated successfully!');
         } elseif ($this->editingType === 'number') {
             // Validate number input
-            $value = (int) $this->editingValue;
-            if ($value < 0) {
-                session()->flash('error', 'Please enter a valid positive number.');
+            $this->validate([
+                'editingValue' => 'required|integer|min:1',
+            ], [
+                'editingValue.required' => 'Please enter a value for '.strtolower($this->editingLabel).'.',
+                'editingValue.integer' => 'Please enter a valid whole number.',
+                'editingValue.min' => 'Please enter a positive number (minimum 1).',
+            ]);
 
-                return;
-            }
-            Setting::set($this->editingKey, (string) $value);
+            Setting::set($this->editingKey, (string) $this->editingValue);
+            session()->flash('message', $this->editingLabel.' updated successfully!');
+        } elseif ($this->editingType === 'time') {
+            // Validate time input
+            $this->validate([
+                'editingValue' => 'required|regex:/^([01][0-9]|2[0-3]):[0-5][0-9]$/',
+            ], [
+                'editingValue.required' => 'Please enter a time for '.strtolower($this->editingLabel).'.',
+                'editingValue.regex' => 'Please enter a valid time in 24-hour format (HH:MM).',
+            ]);
+
+            Setting::set($this->editingKey, $this->editingValue);
             session()->flash('message', $this->editingLabel.' updated successfully!');
         } else {
-            Setting::set($this->editingKey, $this->editingValue ?? '');
+            // Validate text input
+            $this->validate([
+                'editingValue' => 'required|string|max:255',
+            ], [
+                'editingValue.required' => 'Please enter a value for '.strtolower($this->editingLabel).'.',
+                'editingValue.string' => 'Please enter a valid text value.',
+                'editingValue.max' => 'The value cannot exceed 255 characters.',
+            ]);
+
+            Setting::set($this->editingKey, $this->editingValue);
             session()->flash('message', $this->editingLabel.' updated successfully!');
         }
 

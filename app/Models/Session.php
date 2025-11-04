@@ -18,6 +18,7 @@ class Session extends Model
         'number_of_players',
         'game_price',
         'final_price',
+        'discount_amount',
         'started_at',
         'ended_at',
         'duration_minutes',
@@ -41,6 +42,7 @@ class Session extends Model
             'hourly_rate' => 'decimal:2',
             'game_price' => 'decimal:2',
             'final_price' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
         ];
     }
@@ -148,9 +150,9 @@ class Session extends Model
 
     public function calculateTotal(): float
     {
-        // For completed sessions, use the stored final_price
+        // For completed sessions, use the stored final_price (discount already applied)
         if ($this->status === 'completed' && $this->final_price) {
-            return $this->final_price;
+            return $this->roundToIQD($this->final_price);
         }
 
         // Pricing is per game, not time-based
@@ -357,7 +359,7 @@ class Session extends Model
         }
     }
 
-    public function endSession(): void
+    public function endSession(?float $discountAmount = null): void
     {
         $this->ended_at = now();
         $this->duration_minutes = $this->calculateDuration();
@@ -370,6 +372,15 @@ class Session extends Model
         // Calculate prices (per game, not time-based)
         $this->game_price = $this->calculateGamePrice();
         $this->final_price = $this->calculateFinalPrice();
+
+        // Apply discount if provided
+        if ($discountAmount !== null && $discountAmount > 0) {
+            $this->discount_amount = $discountAmount;
+            $this->final_price = max(0, $this->final_price - $discountAmount);
+        } else {
+            $this->discount_amount = 0;
+        }
+
         $this->total_amount = $this->roundToIQD($this->final_price);
 
         $this->status = 'completed';

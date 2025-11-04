@@ -47,6 +47,9 @@ class SessionManagement extends Component
 
     public $purchase_notes = '';
 
+    // Discount
+    public $discount_amount = 0;
+
     protected $rules = [
         'seat_id' => 'required|exists:seats,id',
         'game_id' => 'required|exists:games,id',
@@ -187,6 +190,7 @@ class SessionManagement extends Component
         $this->selectedSession = null;
         $this->resetForm();
         $this->resetPurchaseForm();
+        $this->discount_amount = 0;
     }
 
     public function resetForm()
@@ -197,6 +201,7 @@ class SessionManagement extends Component
         $this->game_attribute_value = '';
         $this->number_of_players = 1;
         $this->notes = '';
+        $this->discount_amount = 0;
     }
 
     public function resetPurchaseForm()
@@ -204,6 +209,7 @@ class SessionManagement extends Component
         $this->purchase_product_id = '';
         $this->purchase_quantity = 1;
         $this->purchase_notes = '';
+        $this->discount_amount = 0;
     }
 
     public function startSession()
@@ -331,15 +337,35 @@ class SessionManagement extends Component
             return;
         }
 
+        // Validate discount amount if provided
+        if ($this->discount_amount > 0) {
+            $this->validate([
+                'discount_amount' => 'nullable|numeric|min:0',
+            ], [
+                'discount_amount.numeric' => 'Discount must be a valid number.',
+                'discount_amount.min' => 'Discount cannot be negative.',
+            ]);
+
+            // Ensure discount doesn't exceed the total price
+            $totalPrice = $this->selectedSession->calculateTotal();
+            if ($this->discount_amount > $totalPrice) {
+                $this->addError('discount_amount', 'Discount cannot exceed the total price ('.number_format($totalPrice).' IQD).');
+
+                return;
+            }
+        }
+
         // Update the number of players before ending the session
         $this->selectedSession->update([
             'number_of_players' => $this->number_of_players,
         ]);
 
         $seatName = $this->selectedSession->seat->name;
-        $totalAmount = $this->selectedSession->calculateTotal();
 
-        $this->selectedSession->endSession();
+        // End session with discount
+        $this->selectedSession->endSession($this->discount_amount > 0 ? (float) $this->discount_amount : null);
+
+        $totalAmount = $this->selectedSession->calculateTotal();
 
         // Dispatch event for real-time updates
         $this->dispatch('session-ended', [
@@ -406,12 +432,15 @@ class SessionManagement extends Component
             'purchase_product_id' => 'required|exists:products,id',
             'purchase_quantity' => 'required|integer|min:1',
             'purchase_notes' => 'nullable|string',
+            'discount_amount' => 'nullable|numeric|min:0',
         ], [
             'purchase_product_id.required' => 'Please select a product.',
             'purchase_product_id.exists' => 'Selected product does not exist.',
             'purchase_quantity.required' => 'Please enter quantity.',
             'purchase_quantity.integer' => 'Quantity must be a number.',
             'purchase_quantity.min' => 'Quantity must be at least 1.',
+            'discount_amount.numeric' => 'Discount must be a valid number.',
+            'discount_amount.min' => 'Discount cannot be negative.',
         ]);
 
         // Custom validation for stock
@@ -420,6 +449,16 @@ class SessionManagement extends Component
             $this->addError('purchase_quantity', 'Quantity cannot exceed available stock ('.$product->stock_quantity.' units).');
 
             return;
+        }
+
+        // Validate discount amount if provided
+        if ($this->discount_amount > 0) {
+            $totalPrice = $this->selectedSession->calculateTotal();
+            if ($this->discount_amount > $totalPrice) {
+                $this->addError('discount_amount', 'Discount cannot exceed the total price ('.number_format($totalPrice).' IQD).');
+
+                return;
+            }
         }
 
         try {
@@ -447,8 +486,8 @@ class SessionManagement extends Component
                 // Reduce stock
                 $product->reduceStock($this->purchase_quantity);
 
-                // End the session
-                $this->selectedSession->endSession();
+                // End the session with discount
+                $this->selectedSession->endSession($this->discount_amount > 0 ? (float) $this->discount_amount : null);
             });
 
             // Dispatch event for real-time updates
