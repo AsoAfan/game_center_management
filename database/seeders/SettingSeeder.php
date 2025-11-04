@@ -17,5 +17,10 @@ class SettingSeeder extends Seeder
         if (! Setting::where('key', 'revenue_password')->exists()) {
             Setting::set('revenue_password', Hash::make('admin123'));
         }
+
+        // Set default password unlock duration (60 minutes)
+        if (! Setting::where('key', 'password_unlock_duration_minutes')->exists()) {
+            Setting::set('password_unlock_duration_minutes', '60');
+        }
     }
 }

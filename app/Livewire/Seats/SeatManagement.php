@@ -122,7 +122,7 @@ class SeatManagement extends Component
             'name' => $this->name,
             'console_id' => $this->console_id,
             'seat_type' => $this->seat_type,
-            'hourly_rate' => $this->hourly_rate ?? 0,
+            'hourly_rate' => blank($this->hourly_rate) ? 0 : (float) $this->hourly_rate,
             'notes' => $this->notes,
             'status' => $this->status,
             'description' => $this->description,
@@ -141,7 +141,7 @@ class SeatManagement extends Component
             'name' => $this->name,
             'console_id' => $this->console_id,
             'seat_type' => $this->seat_type,
-            'hourly_rate' => $this->hourly_rate ?? 0,
+            'hourly_rate' => blank($this->hourly_rate) ? 0 : (float) $this->hourly_rate,
             'notes' => $this->notes,
             'status' => $this->status,
             'description' => $this->description,
@@ -201,7 +201,8 @@ class SeatManagement extends Component
             ->when($this->filterConsole, function ($query) {
                 $query->where('console_id', $this->filterConsole);
             })
-            ->orderByRaw('CAST(SUBSTRING(name, 4) AS INTEGER)')
+            ->orderByRaw("CAST(COALESCE(NULLIF(SUBSTRING(name FROM '[0-9]+$'), ''), '999999') AS INTEGER)")
+            ->orderBy('name')
             ->paginate(12);
 
         $consoles = Console::where('is_active', true)->orderBy('name')->get();

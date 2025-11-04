@@ -87,7 +87,7 @@
                                 class="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                             <option value="">All Categories</option>
                             @foreach($categories as $category)
-                                <option value="{{ $category }}">{{ ucfirst($category) }}</option>
+                                <option value="{{ $category->name }}">{{ $category->name }}</option>
                             @endforeach
                         </select>
                     </div>

@@ -3,6 +3,7 @@
 namespace App\Livewire\Games;
 
 use App\Models\Game;
+use App\Models\GameCategory;
 use App\Models\Seat;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -431,8 +432,13 @@ class GameManagement extends Component
             ->orderBy('name')
             ->paginate(15);
 
-        $categories = Game::distinct()->pluck('category')->sort();
-        $seats = Seat::where('is_active', true)->orderByRaw('CAST(SUBSTRING(name, 4) AS INTEGER)')->get();
+        $categories = GameCategory::where('is_active', true)
+            ->orderBy('name')
+            ->get();
+        $seats = Seat::where('is_active', true)
+            ->orderByRaw("CAST(COALESCE(NULLIF(SUBSTRING(name FROM '[0-9]+$'), ''), '999999') AS INTEGER)")
+            ->orderBy('name')
+            ->get();
 
         return view('livewire.games.game-management', [
             'games' => $games,

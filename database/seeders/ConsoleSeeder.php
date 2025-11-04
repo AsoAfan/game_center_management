@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class ConsoleSeeder extends Seeder
@@ -22,7 +21,10 @@ class ConsoleSeeder extends Seeder
         ];
 
         foreach ($consoles as $console) {
-            \App\Models\Console::create($console);
+            \App\Models\Console::create([
+                ...$console,
+                'is_active' => $console['is_active'] ?? true,
+            ]);
         }
     }
 }

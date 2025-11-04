@@ -45,6 +45,13 @@ class SettingManagement extends Component
                 'placeholder' => 'Enter new password',
                 'icon' => 'lock',
             ],
+            'password_unlock_duration_minutes' => [
+                'label' => 'Password Unlock Duration (minutes)',
+                'description' => 'How long password-protected features stay unlocked after entering password',
+                'type' => 'number',
+                'placeholder' => '60',
+                'icon' => 'timer',
+            ],
         ],
         'notifications' => [
             'low_stock_notification' => [

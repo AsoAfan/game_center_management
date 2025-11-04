@@ -21,23 +21,23 @@ class GamePricingSeeder extends Seeder
                 [
                     'attribute_value' => 1,
                     'price' => 500,  // 500 IQD per match for normal seats
-                    'description' => '1 Match'
+                    'description' => '1 Match',
                 ],
                 [
                     'attribute_value' => 2,
                     'price' => 900,  // 900 IQD for 2 matches
-                    'description' => '2 Matches'
+                    'description' => '2 Matches',
                 ],
                 [
                     'attribute_value' => 3,
                     'price' => 1200,  // 1200 IQD for 3 matches
-                    'description' => '3 Matches'
+                    'description' => '3 Matches',
                 ],
                 [
                     'attribute_value' => 5,
                     'price' => 1800,  // 1800 IQD for 5 matches
-                    'description' => '5 Matches'
-                ]
+                    'description' => '5 Matches',
+                ],
             ],
             'description' => 'Latest FIFA football simulation game',
             'is_active' => true,
@@ -53,23 +53,23 @@ class GamePricingSeeder extends Seeder
                 [
                     'attribute_value' => 30,
                     'price' => 400,  // 400 IQD for 30 minutes
-                    'description' => '30 Minutes'
+                    'description' => '30 Minutes',
                 ],
                 [
                     'attribute_value' => 60,
                     'price' => 700,  // 700 IQD for 60 minutes
-                    'description' => '1 Hour'
+                    'description' => '1 Hour',
                 ],
                 [
                     'attribute_value' => 90,
                     'price' => 1000,  // 1000 IQD for 90 minutes
-                    'description' => '1.5 Hours'
+                    'description' => '1.5 Hours',
                 ],
                 [
                     'attribute_value' => 120,
                     'price' => 1300,  // 1300 IQD for 120 minutes
-                    'description' => '2 Hours'
-                ]
+                    'description' => '2 Hours',
+                ],
             ],
             'description' => 'Intense first-person shooter game',
             'is_active' => true,
@@ -111,7 +111,7 @@ class GamePricingSeeder extends Seeder
 
         foreach ($seats as $seat) {
             foreach ($games as $game) {
-                if (!$seat->games()->where('game_id', $game->id)->exists()) {
+                if (! $seat->games()->where('game_id', $game->id)->exists()) {
                     $seat->games()->attach($game->id, ['is_available' => true]);
                 }
             }

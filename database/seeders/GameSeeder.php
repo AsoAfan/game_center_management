@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class GameSeeder extends Seeder
@@ -96,11 +95,15 @@ class GameSeeder extends Seeder
                     ['attribute_value' => 180, 'price' => 12000],
                 ],
                 'description' => 'GTA V - Open-world action game with time-based pricing (Single Player)',
+                'is_active' => true,
             ],
         ];
 
         foreach ($games as $game) {
-            \App\Models\Game::create($game);
+            \App\Models\Game::create([
+                ...$game,
+                'is_active' => $game['is_active'] ?? true,
+            ]);
         }
     }
 }

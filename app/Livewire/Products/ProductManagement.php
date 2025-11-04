@@ -3,6 +3,7 @@
 namespace App\Livewire\Products;
 
 use App\Models\Product;
+use App\Models\ProductCategory;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -144,7 +145,7 @@ class ProductManagement extends Component
             'category' => $this->category,
             'description' => $this->description,
             'price' => $this->price,
-            'cost_price' => $this->cost_price,
+            'cost_price' => $this->cost_price ?: null,
             'stock_quantity' => $this->stock_quantity,
             'min_stock' => $this->min_stock,
             'is_active' => $this->is_active,
@@ -163,7 +164,7 @@ class ProductManagement extends Component
             'category' => $this->category,
             'description' => $this->description,
             'price' => $this->price,
-            'cost_price' => $this->cost_price,
+            'cost_price' => $this->cost_price ?: null,
             'stock_quantity' => $this->stock_quantity,
             'min_stock' => $this->min_stock,
             'is_active' => $this->is_active,
@@ -239,7 +240,9 @@ class ProductManagement extends Component
             ->orderBy('name')
             ->paginate(15);
 
-        $categories = Product::distinct()->pluck('category')->sort();
+        $categories = ProductCategory::where('is_active', true)
+            ->orderBy('name')
+            ->get();
 
         return view('livewire.products.product-management-improved', [
             'products' => $products,

@@ -23,16 +23,19 @@
                 </div>
                 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Category</label>
-                    <select wire:model="category" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Category <span class="text-red-500">*</span></label>
+                    <select wire:model="category" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white" required>
                         <option value="">Select category</option>
-                        @foreach($categories as $cat)
-                            <option value="{{ $cat }}">{{ ucfirst($cat) }}</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->name }}">{{ $category->name }}</option>
                         @endforeach
                     </select>
                     @error('category')
                         <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
                     @enderror
+                    @if($categories->isEmpty())
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">No active categories available. <a href="{{ route('game-categories') }}" class="text-indigo-600 dark:text-indigo-400 hover:underline" wire:navigate>Create one first</a></p>
+                    @endif
                 </div>
             </div>
 

@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class ProductSeeder extends Seeder
@@ -37,7 +36,12 @@ class ProductSeeder extends Seeder
         ];
 
         foreach ($products as $product) {
-            \App\Models\Product::create($product);
+            \App\Models\Product::create([
+                ...$product,
+                'cost_price' => $product['cost_price'] ?? ($product['price'] * 0.6), // 60% of selling price as cost
+                'min_stock' => $product['min_stock'] ?? 10,
+                'is_active' => $product['is_active'] ?? true,
+            ]);
         }
     }
 }

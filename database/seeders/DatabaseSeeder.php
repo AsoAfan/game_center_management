@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
 
         // Seed game center data
         $this->call([
+            SettingSeeder::class,
             ConsoleSeeder::class,
             SeatSeeder::class,
             ProductSeeder::class,

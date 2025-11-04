@@ -7,6 +7,7 @@ use App\Models\Purchase;
 use App\Models\Seat;
 use App\Models\Session;
 use App\Models\Setting;
+use App\Services\PasswordLockService;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
 
@@ -42,8 +43,17 @@ class Dashboard extends Component
 
     public $passwordError = '';
 
+    protected PasswordLockService $lockService;
+
+    public function boot(PasswordLockService $lockService): void
+    {
+        $this->lockService = $lockService;
+    }
+
     public function mount()
     {
+        // Check if already unlocked via centralized system
+        $this->revenueUnlocked = $this->lockService->isUnlocked();
         $this->loadDashboardData();
     }
 
@@ -221,13 +231,18 @@ class Dashboard extends Component
             return;
         }
 
+        // Unlock all password-protected features using centralized system
+        $this->lockService->unlock();
         $this->revenueUnlocked = true;
         $this->closePasswordModal();
+        $this->dispatch('password-unlocked');
     }
 
     public function lockRevenue()
     {
+        $this->lockService->lock();
         $this->revenueUnlocked = false;
+        $this->dispatch('password-locked');
     }
 
     public function getListeners()
@@ -236,7 +251,19 @@ class Dashboard extends Component
             'session-started' => 'handleSessionStarted',
             'session-ended' => 'handleSessionEnded',
             'seat-status-changed' => 'handleSeatStatusChanged',
+            'password-unlocked' => 'handlePasswordUnlocked',
+            'password-locked' => 'handlePasswordLocked',
         ];
+    }
+
+    public function handlePasswordUnlocked(): void
+    {
+        $this->revenueUnlocked = true;
+    }
+
+    public function handlePasswordLocked(): void
+    {
+        $this->revenueUnlocked = false;
     }
 
     public function handleSessionStarted($data)

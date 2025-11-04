@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Game;
 use App\Models\Seat;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class GameSeatSeeder extends Seeder
@@ -20,11 +19,14 @@ class GameSeatSeeder extends Seeder
         // By default, make all games available on all seats
         foreach ($games as $game) {
             foreach ($seats as $seat) {
-                $game->seats()->attach($seat->id, [
-                    'is_available' => true,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                // Check if relationship already exists
+                if (! $game->seats()->where('seat_id', $seat->id)->exists()) {
+                    $game->seats()->attach($seat->id, [
+                        'is_available' => true,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
             }
         }
     }

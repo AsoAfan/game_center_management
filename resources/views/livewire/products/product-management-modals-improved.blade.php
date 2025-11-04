@@ -38,11 +38,11 @@
                         </div>
                         
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category</label>
-                            <select wire:model="category" class="block w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category <span class="text-red-500">*</span></label>
+                            <select wire:model="category" class="block w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors bg-white dark:bg-gray-700 text-gray-900 dark:text-white" required>
                                 <option value="">Select category...</option>
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat }}">{{ ucfirst($cat) }}</option>
+                                @foreach($categories as $category)
+                                    <option value="{{ $category->name }}">{{ $category->name }}</option>
                                 @endforeach
                             </select>
                             @error('category') <span class="text-red-500 dark:text-red-400 text-sm mt-1 flex items-center relative z-10">
@@ -51,6 +51,9 @@
                                 </svg>
                                 {{ $message }}
                             </span> @enderror
+                            @if($categories->isEmpty())
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">No active categories available. <a href="{{ route('product-categories') }}" class="text-indigo-600 dark:text-indigo-400 hover:underline" wire:navigate>Create one first</a></p>
+                            @endif
                         </div>
                         
                         <div>
@@ -167,11 +170,11 @@
                         </div>
                         
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
-                            <select wire:model="category" class="block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Category <span class="text-red-500">*</span></label>
+                            <select wire:model="category" class="block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors" required>
                                 <option value="">Select category...</option>
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat }}">{{ ucfirst($cat) }}</option>
+                                @foreach($categories as $category)
+                                    <option value="{{ $category->name }}">{{ $category->name }}</option>
                                 @endforeach
                             </select>
                             @error('category') <span class="text-red-500 dark:text-red-400 text-sm mt-1 flex items-center relative z-10">
@@ -180,6 +183,9 @@
                                 </svg>
                                 {{ $message }}
                             </span> @enderror
+                            @if($categories->isEmpty())
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">No active categories available. <a href="{{ route('product-categories') }}" class="text-indigo-600 dark:text-indigo-400 hover:underline" wire:navigate>Create one first</a></p>
+                            @endif
                         </div>
                         
                         <div>

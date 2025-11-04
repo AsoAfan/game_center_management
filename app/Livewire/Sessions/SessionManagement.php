@@ -521,7 +521,8 @@ class SessionManagement extends Component
 
         $seats = Seat::where('is_active', true)
             ->with('console')
-            ->orderByRaw('CAST(SUBSTRING(name, 4) AS INTEGER)')
+            ->orderByRaw("CAST(COALESCE(NULLIF(SUBSTRING(name FROM '[0-9]+$'), ''), '999999') AS INTEGER)")
+            ->orderBy('name')
             ->get();
 
         $products = Product::where('is_active', true)

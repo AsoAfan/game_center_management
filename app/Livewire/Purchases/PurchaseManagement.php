@@ -221,7 +221,10 @@ class PurchaseManagement extends Component
             ->orderBy('name')
             ->get();
 
-        $seats = Seat::where('is_active', true)->orderByRaw('CAST(SUBSTRING(name, 4) AS INTEGER)')->get();
+        $seats = Seat::where('is_active', true)
+            ->orderByRaw("CAST(COALESCE(NULLIF(SUBSTRING(name FROM '[0-9]+$'), ''), '999999') AS INTEGER)")
+            ->orderBy('name')
+            ->get();
 
         $activeSessions = Session::with(['seat'])
             ->where('status', 'active')
