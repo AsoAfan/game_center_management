@@ -197,17 +197,31 @@ class ProductManagement extends Component
 
     public function toggleProductStatus(Product $product)
     {
-        $product->update(['is_active' => !$product->is_active]);
+        $product->update(['is_active' => ! $product->is_active]);
         $status = $product->is_active ? 'activated' : 'deactivated';
         session()->flash('message', "Product {$status} successfully!");
+    }
+
+    public function deleteProduct(Product $product)
+    {
+        // Check if product has purchases
+        $purchasesCount = $product->purchases()->count();
+        if ($purchasesCount > 0) {
+            session()->flash('error', 'Cannot delete product with purchase history!');
+
+            return;
+        }
+
+        $product->delete();
+        session()->flash('message', 'Product deleted successfully!');
     }
 
     public function render()
     {
         $products = Product::when($this->search, function ($query) {
             $query
-                ->where('name', 'like', '%' . $this->search . '%')
-                ->orWhere('category', 'like', '%' . $this->search . '%');
+                ->where('name', 'like', '%'.$this->search.'%')
+                ->orWhere('category', 'like', '%'.$this->search.'%');
         })
             ->when($this->filterCategory, function ($query) {
                 $query->where('category', $this->filterCategory);

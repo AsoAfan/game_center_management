@@ -11,14 +11,22 @@ class CustomerManagement extends Component
     use WithPagination;
 
     public $search = '';
+
     public $showCreateModal = false;
+
     public $showEditModal = false;
+
     public $editingCustomer = null;
+
     // Form fields
     public $name = '';
+
     public $phone = '';
+
     public $email = '';
+
     public $is_vip = false;
+
     public $notes = '';
 
     protected $rules = [
@@ -115,9 +123,9 @@ class CustomerManagement extends Component
     {
         $customers = Customer::when($this->search, function ($query) {
             $query
-                ->where('name', 'like', '%' . $this->search . '%')
-                ->orWhere('phone', 'like', '%' . $this->search . '%')
-                ->orWhere('email', 'like', '%' . $this->search . '%');
+                ->where('name', 'like', '%'.$this->search.'%')
+                ->orWhere('phone', 'like', '%'.$this->search.'%')
+                ->orWhere('email', 'like', '%'.$this->search.'%');
         })
             ->orderBy('name')
             ->paginate(15);

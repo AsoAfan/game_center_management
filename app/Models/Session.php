@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Model;
 
 class Session extends Model
 {
@@ -72,7 +72,7 @@ class Session extends Model
 
     public function calculateDuration(): int
     {
-        if (!$this->ended_at) {
+        if (! $this->ended_at) {
             // Session is still active, calculate from start time to now
             return $this->started_at->diffInMinutes(now());
         }
@@ -94,7 +94,7 @@ class Session extends Model
         }
 
         // If game is still running, calculate current duration
-        if ($this->game_started_at && !$this->game_ended_at) {
+        if ($this->game_started_at && ! $this->game_ended_at) {
             return now()->diffInMinutes($this->game_started_at);
         }
 
@@ -123,7 +123,7 @@ class Session extends Model
 
     public function getAutoSetupTime(): int
     {
-        if (!$this->game) {
+        if (! $this->game) {
             return 0;
         }
 
@@ -148,55 +148,19 @@ class Session extends Model
 
     public function calculateTotal(): float
     {
-        // For active sessions, always recalculate based on current duration
-        if ($this->status === 'active') {
-            if ($this->game && $this->game_attribute_value) {
-                // For real-time games (like COD), use time-based pricing
-                if ($this->game->pricing_type === 'gametime') {
-                    return $this->calculateRealTimeGamePrice();
-                }
-
-                // For games with dynamic pricing (like FIFA matches), calculate based on actual duration
-                if ($this->game->pricing_type === 'matches' || $this->game->pricing_type === 'halftime') {
-                    return $this->calculateDynamicGamePrice();
-                }
-
-                // For fixed-duration games, use the original logic
-                $gamePrice = $this->calculateGamePrice();
-                $seatPrice = $this->calculateSeatPrice();
-
-                return max($gamePrice, $seatPrice);
-            }
-
-            // Fallback to seat-based pricing for non-game sessions
-            $duration = $this->calculateDuration();
-            $hours = $duration / 60;
-
-            return $this->roundToIQD($hours * $this->hourly_rate);
-        }
-
         // For completed sessions, use the stored final_price
-        if ($this->final_price) {
+        if ($this->status === 'completed' && $this->final_price) {
             return $this->final_price;
         }
 
-        // Fallback calculation for completed sessions without final_price
+        // Pricing is per game, not time-based
         if ($this->game && $this->game_attribute_value) {
-            // For real-time games (like COD), use time-based pricing
-            if ($this->game->pricing_type === 'gametime') {
-                return $this->calculateRealTimeGamePrice();
-            }
-
-            if ($this->game->pricing_type === 'matches' || $this->game->pricing_type === 'halftime') {
-                return $this->calculateDynamicGamePrice();
-            }
-
             $gamePrice = $this->calculateGamePrice();
-            $seatPrice = $this->calculateSeatPrice();
 
-            return max($gamePrice, $seatPrice);
+            return $this->roundToIQD($gamePrice);
         }
 
+        // Fallback to seat-based pricing for non-game sessions (time-based)
         $duration = $this->calculateDuration();
         $hours = $duration / 60;
 
@@ -205,7 +169,7 @@ class Session extends Model
 
     public function calculateRealTimeGamePrice(): float
     {
-        if (!$this->game || !$this->game_attribute_value) {
+        if (! $this->game || ! $this->game_attribute_value) {
             return 0;
         }
 
@@ -220,9 +184,9 @@ class Session extends Model
             // Calculate proportional price based on actual time used
             $proportionalPrice = ($totalDuration / $this->game_attribute_value) * $basePricePerBlock;
 
-            // Apply multipliers
+            // Apply multipliers - always use at least 2 players for pricing
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
-            $playerMultiplier = $this->number_of_players;
+            $playerMultiplier = max(2, $this->number_of_players ?? 1);
 
             return $this->roundToIQD($proportionalPrice * $seatMultiplier * $playerMultiplier);
         }
@@ -235,25 +199,54 @@ class Session extends Model
 
     public function calculateGamePrice(): float
     {
-        if (!$this->game || !$this->game_attribute_value) {
+        if (! $this->game || ! $this->game_attribute_value) {
             return 0;
         }
 
-        // Get the base price per match/round/etc from the game
-        $basePrice = $this->game->calculatePrice($this->game_attribute_value);
+        // Get the price from the game based on attribute value and seat type
+        $seatType = $this->seat->seat_type ?? 'normal';
+        $basePrice = $this->game->calculatePrice($this->game_attribute_value, $seatType);
 
-        // Apply seat type multiplier (VIP seats cost more)
-        $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
+        // Apply player count multiplier - always use at least 2 players for pricing
+        $playerMultiplier = max(2, $this->number_of_players ?? 1);
 
-        // Apply player count multiplier
-        $playerMultiplier = $this->number_of_players;
+        // For games that can be played multiple times, calculate number of games/rounds/time blocks played
+        $totalDuration = $this->calculateDuration();
+        $gamesPlayed = 0;
 
-        return $basePrice * $seatMultiplier * $playerMultiplier;
+        // For match-based games, calculate based on duration
+        // Use exact count only (no rounding up, no +1)
+        if ($this->game->pricing_type === 'matches') {
+            $matchDuration = 30; // minutes per match
+            $gamesPlayed = floor($totalDuration / $matchDuration);
+        } elseif ($this->game->pricing_type === 'halftime') {
+            // For FIFA and other halftime games
+            if ($this->game->name === 'FIFA 26' || str_contains(strtolower($this->game->name ?? ''), 'fifa')) {
+                $fifaMatchDuration = $this->game_attribute_value * 2; // 2 halves
+                $gamesPlayed = floor($totalDuration / $fifaMatchDuration);
+            } else {
+                // Other halftime games
+                $matchDuration = $this->game_attribute_value;
+                $gamesPlayed = floor($totalDuration / $matchDuration);
+            }
+        } elseif ($this->game->pricing_type === 'gametime') {
+            // For time-based games (like COD), calculate based on time blocks used
+            // Use floor to match the displayed sessions count (no rounding up, no +1)
+            $timeBlocks = $totalDuration / $this->game_attribute_value;
+            $gamesPlayed = floor($timeBlocks); // Use floor to match displayed sessions exactly
+        } elseif ($this->game->pricing_type === 'rounds') {
+            // For round-based games, game_attribute_value represents rounds selected
+            // Calculate actual rounds played based on duration if needed
+            // For now, use the selected attribute value as rounds played
+            $gamesPlayed = $this->game_attribute_value;
+        }
+
+        return $basePrice * $playerMultiplier * $gamesPlayed;
     }
 
     public function calculateDynamicGamePrice(): float
     {
-        if (!$this->game || !$this->game_attribute_value) {
+        if (! $this->game || ! $this->game_attribute_value) {
             return 0;
         }
 
@@ -269,9 +262,9 @@ class Session extends Model
             // Get base price per match from the game
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
 
-            // Apply multipliers
+            // Apply multipliers - always use at least 2 players for pricing
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
-            $playerMultiplier = $this->number_of_players;
+            $playerMultiplier = max(2, $this->number_of_players ?? 1);
 
             return $this->roundToIQD($basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier);
         }
@@ -293,7 +286,7 @@ class Session extends Model
             // Use the game's base price per match (from pricing tiers)
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
-            $playerMultiplier = $this->number_of_players;
+            $playerMultiplier = max(2, $this->number_of_players ?? 1);
 
             return $this->roundToIQD($basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier);
         }
@@ -312,7 +305,7 @@ class Session extends Model
 
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
-            $playerMultiplier = $this->number_of_players;
+            $playerMultiplier = max(2, $this->number_of_players ?? 1);
 
             return $this->roundToIQD($basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier);
         }
@@ -340,15 +333,13 @@ class Session extends Model
 
     public function calculateFinalPrice(): float
     {
-        $gamePrice = $this->calculateGamePrice();
-        $seatPrice = $this->calculateSeatPrice();
-
-        return max($gamePrice, $seatPrice);
+        // Pricing is per game only, not seat-based
+        return $this->calculateGamePrice();
     }
 
     public function startGame(): void
     {
-        if (!$this->game_started_at) {
+        if (! $this->game_started_at) {
             $this->game_started_at = now();
             // Auto-calculate and set setup time
             $this->setup_time_minutes = $this->getAutoSetupTime();
@@ -358,7 +349,7 @@ class Session extends Model
 
     public function endGame(): void
     {
-        if ($this->game_started_at && !$this->game_ended_at) {
+        if ($this->game_started_at && ! $this->game_ended_at) {
             $this->game_ended_at = now();
             // Calculate pure game time (actual game duration)
             $this->pure_game_time_minutes = $this->game_ended_at->diffInMinutes($this->game_started_at);
@@ -372,14 +363,14 @@ class Session extends Model
         $this->duration_minutes = $this->calculateDuration();
 
         // End game if it's still running
-        if ($this->game_started_at && !$this->game_ended_at) {
+        if ($this->game_started_at && ! $this->game_ended_at) {
             $this->endGame();
         }
 
-        // Calculate prices
+        // Calculate prices (per game, not time-based)
         $this->game_price = $this->calculateGamePrice();
         $this->final_price = $this->calculateFinalPrice();
-        $this->total_amount = $this->final_price;
+        $this->total_amount = $this->roundToIQD($this->final_price);
 
         $this->status = 'completed';
         $this->save();
@@ -390,7 +381,7 @@ class Session extends Model
 
     public function getMatchesPlayed(): int
     {
-        if (!$this->game) {
+        if (! $this->game) {
             return 0;
         }
 
@@ -445,22 +436,22 @@ class Session extends Model
         $minutes = $this->calculateDuration();
 
         if ($minutes < 60) {
-            return $minutes . 'm';
+            return $minutes.'m';
         }
 
         $hours = intval($minutes / 60);
         $remainingMinutes = $minutes % 60;
 
         if ($remainingMinutes === 0) {
-            return $hours . 'h';
+            return $hours.'h';
         }
 
-        return $hours . 'h ' . $remainingMinutes . 'm';
+        return $hours.'h '.$remainingMinutes.'m';
     }
 
     public function getTimeBlocksUsed(): float
     {
-        if (!$this->game || $this->game->pricing_type !== 'gametime') {
+        if (! $this->game || $this->game->pricing_type !== 'gametime') {
             return 0;
         }
 
@@ -471,7 +462,7 @@ class Session extends Model
 
     public function getPricePerTimeBlock(): float
     {
-        if (!$this->game || $this->game->pricing_type !== 'gametime') {
+        if (! $this->game || $this->game->pricing_type !== 'gametime') {
             return 0;
         }
 
@@ -487,54 +478,12 @@ class Session extends Model
     public function getActualTotal(): float
     {
         // Get the actual calculated price before IQD rounding
-        if ($this->status === 'active') {
-            if ($this->game && $this->game_attribute_value) {
-                // For real-time games (like COD), calculate based on proportional time usage
-                if ($this->game->pricing_type === 'gametime') {
-                    $basePricePerBlock = $this->game->calculatePrice($this->game_attribute_value);
-                    $proportionalPrice = ($this->calculateDuration() / $this->game_attribute_value) * $basePricePerBlock;
-                    $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
-                    $playerMultiplier = $this->number_of_players;
-
-                    return $proportionalPrice * $seatMultiplier * $playerMultiplier;
-                }
-
-                // For games with dynamic pricing (like FIFA matches), calculate based on actual duration
-                if ($this->game->pricing_type === 'matches' || $this->game->pricing_type === 'halftime') {
-                    return $this->calculateDynamicGamePriceActual();
-                }
-
-                // For fixed-duration games, use the original logic
-                $gamePrice = $this->calculateGamePrice();
-                $seatPrice = $this->calculateSeatPrice();
-
-                return max($gamePrice, $seatPrice);
-            }
-
-            // Fallback to seat-based pricing for non-game sessions
-            $duration = $this->calculateDuration();
-            $hours = $duration / 60;
-
-            return $hours * $this->hourly_rate;
-        }
-
-        // For completed sessions, use the stored final_price
-        if ($this->final_price) {
-            return $this->final_price;
-        }
-
-        // Fallback calculation for completed sessions without final_price
+        // Pricing is per game, not time-based
         if ($this->game && $this->game_attribute_value) {
-            if ($this->game->pricing_type === 'matches' || $this->game->pricing_type === 'halftime') {
-                return $this->calculateDynamicGamePriceActual();
-            }
-
-            $gamePrice = $this->calculateGamePrice();
-            $seatPrice = $this->calculateSeatPrice();
-
-            return max($gamePrice, $seatPrice);
+            return $this->calculateGamePrice();
         }
 
+        // Fallback to seat-based pricing for non-game sessions (time-based)
         $duration = $this->calculateDuration();
         $hours = $duration / 60;
 
@@ -543,7 +492,7 @@ class Session extends Model
 
     private function calculateDynamicGamePriceActual(): float
     {
-        if (!$this->game || !$this->game_attribute_value) {
+        if (! $this->game || ! $this->game_attribute_value) {
             return 0;
         }
 
@@ -555,7 +504,7 @@ class Session extends Model
             $matchesPlayed = floor($totalDuration / $matchDuration);
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
-            $playerMultiplier = $this->number_of_players;
+            $playerMultiplier = max(2, $this->number_of_players ?? 1);
 
             return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
         }
@@ -566,7 +515,7 @@ class Session extends Model
             $matchesPlayed = floor($totalDuration / $fifaMatchDuration);
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
-            $playerMultiplier = $this->number_of_players;
+            $playerMultiplier = max(2, $this->number_of_players ?? 1);
 
             return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
         }
@@ -577,7 +526,7 @@ class Session extends Model
             $matchesPlayed = floor($totalDuration / $matchDuration);
             $basePricePerMatch = $this->game->calculatePrice($this->game_attribute_value);
             $seatMultiplier = $this->seat->isVip() ? 2.0 : 1.0;
-            $playerMultiplier = $this->number_of_players;
+            $playerMultiplier = max(2, $this->number_of_players ?? 1);
 
             return $basePricePerMatch * $matchesPlayed * $seatMultiplier * $playerMultiplier;
         }

@@ -63,7 +63,7 @@
 
                                 <div class="mb-4">
                                     <div class="text-right">
-                                        <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{ number_format($seat->hourly_rate) }} IQD/hr</p>
+                                        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $seat->getSeatTypeLabel() }} Seat</p>
                                     </div>
                                 </div>
 
@@ -99,12 +99,11 @@
                                                     </div>
                                                 </div>
                                                 <div class="flex justify-between items-center mb-2">
-                                                    <span class="font-medium text-red-800 dark:text-red-200">Game Price ({{ $activeSession->number_of_players }}x):</span>
+                                                    <span class="font-medium text-red-800 dark:text-red-200">Game Price ({{ $activeSession->number_of_players }}x {{ $activeSession->seat->getSeatTypeLabel() }}):</span>
                                                     <span class="text-red-600 dark:text-red-300">{{ number_format($activeSession->calculateGamePrice()) }} IQD</span>
                                                 </div>
-                                                <div class="flex justify-between items-center mb-2">
-                                                    <span class="font-medium text-red-800 dark:text-red-200">Seat Price:</span>
-                                                    <span class="text-red-600 dark:text-red-300">{{ number_format($activeSession->calculateSeatPrice()) }} IQD</span>
+                                                <div class="flex justify-between items-center mb-2 text-xs text-gray-600 dark:text-gray-400">
+                                                    <span>Note: Pricing is per game, time is tracked for statistics only</span>
                                                 </div>
                                             @endif
                                             <div class="flex justify-between items-center mb-2">
@@ -247,7 +246,7 @@
                                 <select wire:model="seat_id" class="mt-1 block w-full border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                                     <option value="">Select Seat</option>
                                     @foreach($seats->where('status', 'available') as $seat)
-                                        <option value="{{ $seat->id }}">{{ $seat->name }} - {{ $seat->console->name }} ({{ number_format($seat->hourly_rate) }} IQD/hr)</option>
+                                        <option value="{{ $seat->id }}">{{ $seat->name }} - {{ $seat->console->name }} ({{ $seat->getSeatTypeLabel() }})</option>
                                     @endforeach
                                 </select>
                                 @error('seat_id') <span class="text-red-500 dark:text-red-400 text-xs">{{ $message }}</span> @enderror
@@ -277,6 +276,8 @@
                             @if($game_id)
                                 @php
                                     $selectedGame = $games->firstWhere('id', $game_id);
+                                    $selectedSeat = $seats->firstWhere('id', $seat_id);
+                                    $seatType = $selectedSeat ? $selectedSeat->seat_type : 'normal';
                                 @endphp
                                 @if($selectedGame)
                                     <div>
@@ -284,7 +285,15 @@
                                         <select wire:model="game_attribute_value" class="mt-1 block w-full border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                                             <option value="">Select {{ $selectedGame->getPricingTypeLabel() }}</option>
                                             @foreach($selectedGame->pricing_tiers as $tier)
-                                                <option value="{{ $tier['attribute_value'] }}">{{ $tier['attribute_value'] }} {{ $selectedGame->getAttributeUnit() }} - {{ number_format($tier['price']) }} IQD</option>
+                                                @php
+                                                    $price = isset($tier['normal_price']) && isset($tier['vip_price']) 
+                                                        ? ($seatType === 'vip' ? $tier['vip_price'] : $tier['normal_price'])
+                                                        : ($tier['price'] ?? 0);
+                                                    if (!isset($tier['normal_price']) && isset($tier['price']) && $seatType === 'vip') {
+                                                        $price = $tier['price'] * 2;
+                                                    }
+                                                @endphp
+                                                <option value="{{ $tier['attribute_value'] }}">{{ $tier['attribute_value'] }} {{ $selectedGame->getAttributeUnit() }} - {{ number_format($price) }} IQD ({{ $seatType === 'vip' ? 'VIP' : 'Normal' }})</option>
                                             @endforeach
                                         </select>
                                         @error('game_attribute_value') <span class="text-red-500 dark:text-red-400 text-xs">{{ $message }}</span> @enderror
@@ -355,11 +364,7 @@
                                 </div>
                                 <div class="flex justify-between">
                                     <span class="text-gray-600 dark:text-gray-400">Duration:</span>
-                                    <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->calculateDuration() }} minutes</span>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600 dark:text-gray-400">Rate:</span>
-                                    <span class="font-medium text-gray-900 dark:text-white">{{ number_format($selectedSession->hourly_rate) }} IQD/hr</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{ $selectedSession->calculateDuration() }} minutes <span class="text-xs text-gray-500">(for statistics)</span></span>
                                 </div>
                                 <div class="flex justify-between border-t border-gray-200 dark:border-gray-600 pt-2">
                                     <span class="text-gray-900 dark:text-white font-semibold">Total Amount:</span>

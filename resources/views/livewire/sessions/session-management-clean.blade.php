@@ -154,8 +154,7 @@
 
                                         <div class="mb-6">
                                             <div class="text-center">
-                                                <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{ number_format($seat->hourly_rate) }} IQD/hr</p>
-                                                <p class="text-sm text-gray-500 dark:text-gray-400">Base rate</p>
+                                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $seat->getSeatTypeLabel() }} Seat</p>
                                             </div>
                                         </div>
 

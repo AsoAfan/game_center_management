@@ -105,6 +105,16 @@
                     </div>
                 </div>
             @endif
+            @if (session()->has('error'))
+                <div class="mb-6 bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 px-6 py-4 rounded-2xl shadow-lg">
+                    <div class="flex items-center">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        {{ session('error') }}
+                    </div>
+                </div>
+            @endif
 
             <!-- Enhanced Games Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -147,11 +157,27 @@
                             <!-- Pricing Tiers -->
                             <div class="mb-4">
                                 <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Pricing Tiers</h4>
-                                <div class="space-y-1">
+                                <div class="space-y-2">
                                     @foreach($game->pricing_tiers as $tier)
-                                        <div class="flex justify-between items-center py-1 px-2 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                                            <span class="text-xs text-gray-600 dark:text-gray-300">{{ $tier['attribute_value'] }} {{ $game->getAttributeUnit() }}</span>
-                                            <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">{{ number_format($tier['price']) }} IQD</span>
+                                        <div class="py-2 px-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                                            <div class="flex justify-between items-center mb-1">
+                                                <span class="text-xs font-medium text-gray-600 dark:text-gray-300">{{ $tier['attribute_value'] }} {{ $game->getAttributeUnit() }}</span>
+                                            </div>
+                                            @if(isset($tier['normal_price']) && isset($tier['vip_price']))
+                                                <div class="flex justify-between items-center gap-2 text-xs">
+                                                    <span class="text-gray-600 dark:text-gray-400">Normal:</span>
+                                                    <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ number_format($tier['normal_price']) }} IQD</span>
+                                                </div>
+                                                <div class="flex justify-between items-center gap-2 text-xs">
+                                                    <span class="text-gray-600 dark:text-gray-400">VIP:</span>
+                                                    <span class="font-bold text-yellow-600 dark:text-yellow-400">{{ number_format($tier['vip_price']) }} IQD</span>
+                                                </div>
+                                            @elseif(isset($tier['price']))
+                                                <div class="flex justify-between items-center text-xs">
+                                                    <span class="text-gray-600 dark:text-gray-400">Price:</span>
+                                                    <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ number_format($tier['price']) }} IQD</span>
+                                                </div>
+                                            @endif
                                         </div>
                                     @endforeach
                                 </div>
@@ -171,11 +197,16 @@
                                     </button>
 </div>
 
-                                <!-- Second Row: Activate/Deactivate -->
-                                <div class="flex">
+                                <!-- Second Row: Activate/Deactivate and Delete -->
+                                <div class="flex gap-2">
                                     <button wire:click="toggleGameStatus({{ $game->id }})" 
-                                            class="w-full inline-flex justify-center items-center px-3 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors">
+                                            class="flex-1 inline-flex justify-center items-center px-3 py-2 border border-gray-300 dark:border-gray-600 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-500 transition-colors">
                                         {{ $game->is_active ? 'Deactivate' : 'Activate' }}
+                                    </button>
+                                    <button wire:click="deleteGame({{ $game->id }})" 
+                                            wire:confirm="Are you sure you want to delete this game? This action cannot be undone."
+                                            class="flex-1 inline-flex justify-center items-center px-3 py-2 border border-red-300 dark:border-red-600 text-sm font-medium rounded-lg text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30 focus:outline-none focus:ring-2 focus:ring-red-500 transition-colors">
+                                        Delete
                                     </button>
                                 </div>
                             </div>

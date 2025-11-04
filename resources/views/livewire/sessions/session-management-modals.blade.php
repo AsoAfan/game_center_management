@@ -31,7 +31,7 @@
                             <select wire:model="seat_id" class="block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors">
                                 <option value="">Choose a seat...</option>
                                 @foreach($seats->where('status', 'available') as $seat)
-                                    <option value="{{ $seat->id }}">{{ $seat->name }} - {{ $seat->console->name }} ({{ number_format($seat->hourly_rate) }} IQD/hr)</option>
+                                    <option value="{{ $seat->id }}">{{ $seat->name }} - {{ $seat->console->name }} ({{ $seat->getSeatTypeLabel() }})</option>
                                 @endforeach
                             </select>
                             @error('seat_id') <span class="text-red-500 text-sm mt-1 flex items-center">
@@ -71,6 +71,8 @@
                         @if($game_id)
                             @php
                                 $selectedGame = $games->firstWhere('id', $game_id);
+                                $selectedSeat = $seats->firstWhere('id', $seat_id);
+                                $seatType = $selectedSeat ? $selectedSeat->seat_type : 'normal';
                             @endphp
                             @if($selectedGame)
                                 <div>
@@ -78,7 +80,15 @@
                                     <select wire:model="game_attribute_value" class="block w-full px-4 py-3 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors">
                                         <option value="">Select {{ $selectedGame->getPricingTypeLabel() }}</option>
                                         @foreach($selectedGame->pricing_tiers as $tier)
-                                            <option value="{{ $tier['attribute_value'] }}">{{ $tier['attribute_value'] }} {{ $selectedGame->getAttributeUnit() }} - {{ number_format($tier['price']) }} IQD</option>
+                                            @php
+                                                $price = isset($tier['normal_price']) && isset($tier['vip_price']) 
+                                                    ? ($seatType === 'vip' ? $tier['vip_price'] : $tier['normal_price'])
+                                                    : ($tier['price'] ?? 0);
+                                                if (!isset($tier['normal_price']) && isset($tier['price']) && $seatType === 'vip') {
+                                                    $price = $tier['price'] * 2;
+                                                }
+                                            @endphp
+                                            <option value="{{ $tier['attribute_value'] }}">{{ $tier['attribute_value'] }} {{ $selectedGame->getAttributeUnit() }} - {{ number_format($price) }} IQD ({{ $seatType === 'vip' ? 'VIP' : 'Normal' }})</option>
                                         @endforeach
                                     </select>
                                     @error('game_attribute_value') <span class="text-red-500 text-sm mt-1 flex items-center">
@@ -191,11 +201,7 @@
                                 </div>
                                 <div class="flex justify-between">
                                     <span class="text-gray-600">Duration:</span>
-                                    <span class="font-medium text-gray-900">{{ $selectedSession->calculateDuration() }} min</span>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600">Rate:</span>
-                                    <span class="font-medium text-gray-900">{{ number_format($selectedSession->hourly_rate) }} IQD/hr</span>
+                                    <span class="font-medium text-gray-900">{{ $selectedSession->calculateDuration() }} min <span class="text-xs text-gray-500">(for statistics)</span></span>
                                 </div>
                             </div>
                         </div>

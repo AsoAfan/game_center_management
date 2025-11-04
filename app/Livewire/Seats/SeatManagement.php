@@ -28,6 +28,8 @@ class SeatManagement extends Component
 
     public $console_id = '';
 
+    public $seat_type = 'normal';
+
     public $hourly_rate = '';
 
     public $notes = '';
@@ -41,7 +43,8 @@ class SeatManagement extends Component
     protected $rules = [
         'name' => 'required|string|max:255',
         'console_id' => 'required|exists:consoles,id',
-        'hourly_rate' => 'required|numeric|min:0',
+        'seat_type' => 'required|in:normal,vip',
+        'hourly_rate' => 'nullable|numeric|min:0',
         'notes' => 'nullable|string',
         'status' => 'required|in:available,occupied,maintenance,reserved',
     ];
@@ -82,6 +85,7 @@ class SeatManagement extends Component
         $this->editingSeat = $seat;
         $this->name = $seat->name;
         $this->console_id = $seat->console_id;
+        $this->seat_type = $seat->seat_type ?? 'normal';
         $this->hourly_rate = $seat->hourly_rate;
         $this->notes = $seat->notes;
         $this->status = $seat->status;
@@ -102,6 +106,7 @@ class SeatManagement extends Component
     {
         $this->name = '';
         $this->console_id = '';
+        $this->seat_type = 'normal';
         $this->hourly_rate = '';
         $this->notes = '';
         $this->status = 'available';
@@ -116,7 +121,8 @@ class SeatManagement extends Component
         Seat::create([
             'name' => $this->name,
             'console_id' => $this->console_id,
-            'hourly_rate' => $this->hourly_rate,
+            'seat_type' => $this->seat_type,
+            'hourly_rate' => $this->hourly_rate ?? 0,
             'notes' => $this->notes,
             'status' => $this->status,
             'description' => $this->description,
@@ -134,7 +140,8 @@ class SeatManagement extends Component
         $this->editingSeat->update([
             'name' => $this->name,
             'console_id' => $this->console_id,
-            'hourly_rate' => $this->hourly_rate,
+            'seat_type' => $this->seat_type,
+            'hourly_rate' => $this->hourly_rate ?? 0,
             'notes' => $this->notes,
             'status' => $this->status,
             'description' => $this->description,
@@ -147,8 +154,24 @@ class SeatManagement extends Component
 
     public function deleteSeat(Seat $seat)
     {
-        $seat->update(['is_active' => false]);
-        session()->flash('message', 'Seat deactivated successfully!');
+        // Check if seat has active sessions
+        $activeSessions = $seat->sessions()->where('status', 'active')->count();
+        if ($activeSessions > 0) {
+            session()->flash('error', 'Cannot delete seat with active sessions! Please end all active sessions first.');
+
+            return;
+        }
+
+        // Check if seat has purchase history
+        $purchasesCount = $seat->purchases()->count();
+        if ($purchasesCount > 0) {
+            session()->flash('error', 'Cannot delete seat with purchase history!');
+
+            return;
+        }
+
+        $seat->delete();
+        session()->flash('message', 'Seat deleted successfully!');
     }
 
     public function toggleSeatStatus(Seat $seat)

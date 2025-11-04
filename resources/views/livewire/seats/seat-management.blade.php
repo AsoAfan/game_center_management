@@ -100,6 +100,16 @@
                     </div>
                 </div>
             @endif
+            @if (session()->has('error'))
+                <div class="mb-6 bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 px-6 py-4 rounded-2xl shadow-lg">
+                    <div class="flex items-center">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        {{ session('error') }}
+                    </div>
+                </div>
+            @endif
 
             <!-- Enhanced Seats Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -137,11 +147,11 @@
                                 </div>
                             </div>
 
-                            <!-- Rate Information -->
+                            <!-- Seat Type Information -->
                             <div class="mb-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-xl">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Hourly Rate</span>
-                                    <span class="text-lg font-bold text-indigo-600 dark:text-indigo-400">{{ number_format($seat->hourly_rate) }} IQD</span>
+                                    <span class="text-sm font-medium text-gray-600 dark:text-gray-300">Seat Type</span>
+                                    <span class="text-lg font-bold text-indigo-600 dark:text-indigo-400">{{ $seat->getSeatTypeLabel() }}</span>
                                 </div>
                             </div>
 
@@ -155,31 +165,41 @@
                             @endif
 
                             <!-- Action Buttons -->
-                            <div class="flex space-x-2">
-                                <button wire:click="openEditModal({{ $seat->id }})" 
-                                        class="flex-1 inline-flex items-center justify-center px-4 py-2 bg-gradient-to-r from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 text-gray-700 dark:text-gray-200 font-medium rounded-xl hover:from-gray-200 hover:to-gray-300 dark:hover:from-gray-600 dark:hover:to-gray-500 transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300 dark:focus:ring-gray-600">
+                            <div class="space-y-2">
+                                <div class="flex space-x-2">
+                                    <button wire:click="openEditModal({{ $seat->id }})" 
+                                            class="flex-1 inline-flex items-center justify-center px-4 py-2 bg-gradient-to-r from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 text-gray-700 dark:text-gray-200 font-medium rounded-xl hover:from-gray-200 hover:to-gray-300 dark:hover:from-gray-600 dark:hover:to-gray-500 transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300 dark:focus:ring-gray-600">
+                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                        </svg>
+                                        Edit
+                                    </button>
+                                    <button wire:click="toggleSeatStatus({{ $seat->id }})" 
+                                            class="flex-1 inline-flex items-center justify-center px-4 py-2 bg-gradient-to-r 
+                                            @if($seat->status === 'available') from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600
+                                            @else from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600
+                                            @endif text-white font-medium rounded-xl transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 
+                                            @if($seat->status === 'available') focus:ring-yellow-300
+                                            @else focus:ring-green-300
+                                            @endif">
+                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            @if($seat->status === 'available')
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                            @else
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            @endif
+                                        </svg>
+                                        {{ $seat->status === 'available' ? 'Maintenance' : 'Available' }}
+                                    </button>
+                                </div>
+                                <button wire:click="deleteSeat({{ $seat->id }})" 
+                                        wire:confirm="Are you sure you want to delete this seat? This action cannot be undone."
+                                        class="w-full inline-flex items-center justify-center px-4 py-2 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-medium rounded-xl transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-300 dark:focus:ring-red-800">
                                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                     </svg>
-                                    Edit
-                                </button>
-                                <button wire:click="toggleSeatStatus({{ $seat->id }})" 
-                                        class="flex-1 inline-flex items-center justify-center px-4 py-2 bg-gradient-to-r 
-                                        @if($seat->status === 'available') from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600
-                                        @else from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600
-                                        @endif text-white font-medium rounded-xl transform hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 
-                                        @if($seat->status === 'available') focus:ring-yellow-300
-                                        @else focus:ring-green-300
-                                        @endif">
-                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        @if($seat->status === 'available')
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                        @else
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                        @endif
-                                    </svg>
-                                    {{ $seat->status === 'available' ? 'Maintenance' : 'Available' }}
+                                    Delete
                                 </button>
                             </div>
                         </div>

@@ -54,14 +54,18 @@
                         </div>
                         
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Hourly Rate (IQD)</label>
-                            <input type="number" wire:model="hourly_rate" step="0.01" min="0" class="block w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" placeholder="0.00">
-                            @error('hourly_rate') <span class="text-red-500 dark:text-red-400 text-sm mt-1 flex items-center relative z-10">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Seat Type</label>
+                            <select wire:model="seat_type" class="block w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                <option value="normal">Normal Seat</option>
+                                <option value="vip">VIP Seat</option>
+                            </select>
+                            @error('seat_type') <span class="text-red-500 dark:text-red-400 text-sm mt-1 flex items-center relative z-10">
                                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                                 {{ $message }}
                             </span> @enderror
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">VIP seats have higher pricing for games</p>
                         </div>
                         
                         <div>
@@ -159,19 +163,23 @@
                         </div>
                         
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Hourly Rate (IQD)</label>
-                            <input type="number" wire:model="hourly_rate" step="0.01" min="0" class="block w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" placeholder="0.00">
-                            @error('hourly_rate') <span class="text-red-500 dark:text-red-400 text-sm mt-1 flex items-center relative z-10">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Seat Type</label>
+                            <select wire:model="seat_type" class="block w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                <option value="normal">Normal Seat</option>
+                                <option value="vip">VIP Seat</option>
+                            </select>
+                            @error('seat_type') <span class="text-red-500 dark:text-red-400 text-sm mt-1 flex items-center relative z-10">
                                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                                 {{ $message }}
                             </span> @enderror
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">VIP seats have higher pricing for games</p>
                         </div>
                         
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Description</label>
-                            <textarea wire:model="description" rows="3" class="block w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" placeholder="Enter seat description..."></textarea>
+                            <textarea wire:model="description" rows="3" class="block w-full px-4 py-3 border border-gray-300 dark: Economist-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors resize-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" placeholder="Enter seat description..."></textarea>
                             @error('description') <span class="text-red-500 dark:text-red-400 text-sm mt-1 flex items-center relative z-10">
                                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>

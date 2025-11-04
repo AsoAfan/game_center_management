@@ -47,7 +47,7 @@ class GameManagement extends Component
     {
         // Filter out empty pricing tiers before validation
         $validTiers = array_filter($this->pricing_tiers, function ($tier) {
-            return ! empty($tier['attribute_value']) && ! empty($tier['price']);
+            return ! empty($tier['attribute_value']) && (! empty($tier['normal_price']) || ! empty($tier['vip_price']) || ! empty($tier['price']));
         });
 
         return [
@@ -56,7 +56,9 @@ class GameManagement extends Component
             'pricing_type' => 'required|string|max:255',
             'pricing_tiers' => 'required|array|min:1',
             'pricing_tiers.*.attribute_value' => 'required|integer|min:1',
-            'pricing_tiers.*.price' => 'required|numeric|min:0',
+            'pricing_tiers.*.normal_price' => 'required_without:pricing_tiers.*.price|nullable|numeric|min:0',
+            'pricing_tiers.*.vip_price' => 'required_without:pricing_tiers.*.price|nullable|numeric|min:0',
+            'pricing_tiers.*.price' => 'required_without_all:pricing_tiers.*.normal_price,pricing_tiers.*.vip_price|nullable|numeric|min:0',
             'description' => 'nullable|string',
             'is_active' => 'boolean',
         ];
@@ -100,9 +102,9 @@ class GameManagement extends Component
     public function openCreateModal()
     {
         $this->resetForm();
-        // Initialize with one empty pricing tier
+        // Initialize with one empty pricing tier (new format with normal_price and vip_price)
         $this->pricing_tiers = [
-            ['attribute_value' => '', 'price' => ''],
+            ['attribute_value' => '', 'normal_price' => '', 'vip_price' => ''],
         ];
         $this->dispatch('open-modal', modalId: 'game-create-modal');
     }
@@ -114,7 +116,34 @@ class GameManagement extends Component
         $this->category = $game->category;
         $this->pricing_type = $game->pricing_type;
         $this->supports_multiplayer = $game->supports_multiplayer;
-        $this->pricing_tiers = $game->pricing_tiers ?? [];
+
+        // Convert old format (price) to new format (normal_price/vip_price) if needed
+        $tiers = $game->pricing_tiers ?? [];
+        $convertedTiers = [];
+        foreach ($tiers as $tier) {
+            if (isset($tier['normal_price']) && isset($tier['vip_price'])) {
+                // Already in new format
+                $convertedTiers[] = $tier;
+            } elseif (isset($tier['price'])) {
+                // Convert old format: use price as normal_price, calculate VIP as 2x
+                $convertedTiers[] = [
+                    'attribute_value' => $tier['attribute_value'] ?? '',
+                    'normal_price' => $tier['price'],
+                    'vip_price' => $tier['price'] * 2,
+                    'description' => $tier['description'] ?? '',
+                ];
+            } else {
+                // Fallback
+                $convertedTiers[] = [
+                    'attribute_value' => $tier['attribute_value'] ?? '',
+                    'normal_price' => $tier['normal_price'] ?? '',
+                    'vip_price' => $tier['vip_price'] ?? '',
+                    'description' => $tier['description'] ?? '',
+                ];
+            }
+        }
+        $this->pricing_tiers = $convertedTiers;
+
         $this->description = $game->description;
         $this->is_active = $game->is_active;
         $this->attribute_unit = $game->attribute_unit ?? '';
@@ -145,10 +174,11 @@ class GameManagement extends Component
 
     public function addPricingTier()
     {
-        // Add a new empty pricing tier
+        // Add a new empty pricing tier (new format with normal_price and vip_price)
         $this->pricing_tiers[] = [
             'attribute_value' => '',
-            'price' => '',
+            'normal_price' => '',
+            'vip_price' => '',
         ];
     }
 
@@ -162,11 +192,19 @@ class GameManagement extends Component
     {
         // Filter out empty pricing tiers
         $validTiers = array_filter($this->pricing_tiers, function ($tier) {
-            return ! empty($tier['attribute_value']) && ! empty($tier['price']);
+            return ! empty($tier['attribute_value']) && (! empty($tier['normal_price']) || ! empty($tier['vip_price']));
         });
 
-        // Update pricing_tiers with only valid tiers
-        $this->pricing_tiers = array_values($validTiers);
+        // Update pricing_tiers with only valid tiers and ensure both prices are set
+        $this->pricing_tiers = array_values(array_map(function ($tier) {
+            // Ensure both normal_price and vip_price are set
+            return [
+                'attribute_value' => $tier['attribute_value'],
+                'normal_price' => $tier['normal_price'] ?? 0,
+                'vip_price' => $tier['vip_price'] ?? 0,
+                'description' => $tier['description'] ?? '',
+            ];
+        }, $validTiers));
 
         $this->validate();
 
@@ -189,11 +227,19 @@ class GameManagement extends Component
     {
         // Filter out empty pricing tiers
         $validTiers = array_filter($this->pricing_tiers, function ($tier) {
-            return ! empty($tier['attribute_value']) && ! empty($tier['price']);
+            return ! empty($tier['attribute_value']) && (! empty($tier['normal_price']) || ! empty($tier['vip_price']));
         });
 
-        // Update pricing_tiers with only valid tiers
-        $this->pricing_tiers = array_values($validTiers);
+        // Update pricing_tiers with only valid tiers and ensure both prices are set
+        $this->pricing_tiers = array_values(array_map(function ($tier) {
+            // Ensure both normal_price and vip_price are set
+            return [
+                'attribute_value' => $tier['attribute_value'],
+                'normal_price' => $tier['normal_price'] ?? 0,
+                'vip_price' => $tier['vip_price'] ?? 0,
+                'description' => $tier['description'] ?? '',
+            ];
+        }, $validTiers));
 
         $this->validate();
 
@@ -217,6 +263,20 @@ class GameManagement extends Component
         $game->update(['is_active' => ! $game->is_active]);
         $status = $game->is_active ? 'activated' : 'deactivated';
         session()->flash('message', "Game {$status} successfully!");
+    }
+
+    public function deleteGame(Game $game)
+    {
+        // Check if game has active sessions
+        $activeSessions = $game->sessions()->where('status', 'active')->count();
+        if ($activeSessions > 0) {
+            session()->flash('error', 'Cannot delete game with active sessions!');
+
+            return;
+        }
+
+        $game->delete();
+        session()->flash('message', 'Game deleted successfully!');
     }
 
     public function openAvailabilityModal(Game $game)

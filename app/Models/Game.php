@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Model;
 
 class Game extends Model
 {
@@ -50,11 +50,11 @@ class Game extends Model
             ->withTimestamps();
     }
 
-    public function calculatePrice(int $attributeValue): float
+    public function calculatePrice(int $attributeValue, string $seatType = 'normal'): float
     {
         $tiers = $this->pricing_tiers;
 
-        if (!$tiers || !is_array($tiers)) {
+        if (! $tiers || ! is_array($tiers)) {
             return 0;
         }
 
@@ -73,7 +73,25 @@ class Game extends Model
             }
         }
 
-        return $selectedTier ? $selectedTier['price'] : 0;
+        if (! $selectedTier) {
+            return 0;
+        }
+
+        // Return price based on seat type
+        // Support both old format (single 'price') and new format (normal_price/vip_price)
+        if (isset($selectedTier['normal_price']) && isset($selectedTier['vip_price'])) {
+            return $seatType === 'vip' ? $selectedTier['vip_price'] : $selectedTier['normal_price'];
+        }
+
+        // Fallback to old format for backward compatibility
+        $basePrice = $selectedTier['price'] ?? 0;
+
+        // Apply VIP multiplier only if using old format
+        if ($seatType === 'vip') {
+            return $basePrice * 2.0;
+        }
+
+        return $basePrice;
     }
 
     public function getPricingTypeLabel(): string

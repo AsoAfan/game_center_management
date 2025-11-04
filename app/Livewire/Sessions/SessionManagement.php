@@ -225,17 +225,19 @@ class SessionManagement extends Component
             return;
         }
 
-        // Calculate initial pricing (will be recalculated when session ends)
-        $gamePrice = $game->calculatePrice($this->game_attribute_value);
-        $seatPrice = $seat->hourly_rate;  // Base seat price per hour
-        $finalPrice = max($gamePrice, $seatPrice);
+        // Calculate initial pricing (per game, not time-based)
+        // Always use at least 2 players for pricing
+        $seatType = $seat->seat_type ?? 'normal';
+        $playerMultiplier = max(2, $this->number_of_players ?? 1);
+        $gamePrice = $game->calculatePrice($this->game_attribute_value, $seatType) * $playerMultiplier;
+        $finalPrice = $gamePrice;
 
         $session = Session::create([
             'seat_id' => $this->seat_id,
             'game_id' => $this->game_id,
             'game_name' => $this->game_name,
             'game_attribute_value' => $this->game_attribute_value,
-            'number_of_players' => 1,  // Default to 1 player
+            'number_of_players' => $this->number_of_players,
             'game_price' => $gamePrice,
             'final_price' => $finalPrice,
             'started_at' => now(),
@@ -276,8 +278,9 @@ class SessionManagement extends Component
 
         $session->update(['number_of_players' => $players]);
 
-        // Recalculate pricing
-        $gamePrice = $session->game->calculatePrice($session->game_attribute_value) * $players;
+        // Recalculate pricing using the session's calculateGamePrice method
+        // This will properly account for number of games played and players
+        $gamePrice = $session->calculateGamePrice();
         $seatPrice = $session->calculateSeatPrice();
         $finalPrice = max($gamePrice, $seatPrice);
 
@@ -309,7 +312,8 @@ class SessionManagement extends Component
 
             // Recalculate pricing if it's a multiplayer game
             if ($this->selectedSession->game && $this->selectedSession->game->supports_multiplayer) {
-                $gamePrice = $this->selectedSession->game->calculatePrice($this->selectedSession->game_attribute_value) * $this->number_of_players;
+                // Use calculateGamePrice to properly account for games played and players
+                $gamePrice = $this->selectedSession->calculateGamePrice();
                 $seatPrice = $this->selectedSession->calculateSeatPrice();
                 $finalPrice = max($gamePrice, $seatPrice);
 

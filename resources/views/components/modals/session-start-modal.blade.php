@@ -56,6 +56,8 @@
             @if($game_id)
                 @php
                     $selectedGame = $games->find($game_id);
+                    $selectedSeat = $seats->find($seat_id);
+                    $seatType = $selectedSeat ? $selectedSeat->seat_type : 'normal';
                 @endphp
                 @if($selectedGame && $selectedGame->pricing_tiers)
                     <div>
@@ -64,13 +66,22 @@
                         </label>
                         <div class="grid grid-cols-2 gap-3">
                             @foreach($selectedGame->pricing_tiers as $tier)
+                                @php
+                                    $price = isset($tier['normal_price']) && isset($tier['vip_price']) 
+                                        ? ($seatType === 'vip' ? $tier['vip_price'] : $tier['normal_price'])
+                                        : ($tier['price'] ?? 0);
+                                    if (!isset($tier['normal_price']) && isset($tier['price']) && $seatType === 'vip') {
+                                        $price = $tier['price'] * 2;
+                                    }
+                                @endphp
                                 <button type="button" wire:click="selectGameAttribute({{ $tier['attribute_value'] }})" class="p-4 border-2 rounded-xl transition-all duration-200 hover:scale-105 {{ $game_attribute_value == $tier['attribute_value'] ? 'bg-green-100 dark:bg-green-800 border-green-500 dark:border-green-400 shadow-lg' : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 hover:border-green-300 dark:hover:border-green-500' }}">
                                     <div class="text-center">
                                         <div class="w-12 h-12 rounded-full flex items-center justify-center mb-2 mx-auto {{ $game_attribute_value == $tier['attribute_value'] ? 'bg-green-500 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300' }}">
                                             <span class="text-lg font-bold">{{ $tier['attribute_value'] }}</span>
                                         </div>
                                         <div class="text-sm font-semibold text-gray-900 dark:text-white">{{ $tier['description'] ?? $tier['attribute_value'] }}</div>
-                                        <div class="text-xs font-bold text-green-600 dark:text-green-400 mt-1">{{ number_format($tier['price']) }} IQD</div>
+                                        <div class="text-xs font-bold text-green-600 dark:text-green-400 mt-1">{{ number_format($price) }} IQD</div>
+                                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">({{ $seatType === 'vip' ? 'VIP' : 'Normal' }})</div>
                                     </div>
                                 </button>
                             @endforeach
