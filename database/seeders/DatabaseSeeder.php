@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
         // Create admin user
         User::factory()->create([
             'name' => 'Admin User',
-            'email' => 'admin@gamecenter.com',
+            'email' => 'admin@ad.com',
         ]);
 
         // Seed game center data

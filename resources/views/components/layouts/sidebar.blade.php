@@ -5,7 +5,11 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name', 'AD') }}</title>
+        
+        <!-- Favicon -->
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+        <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -48,7 +52,7 @@
                     <div class="flex items-center flex-shrink-0 px-6">
                         <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center">
                             <x-application-logo class="h-8 w-auto" />
-                            <span class="ml-3 text-xl font-bold text-gray-900 dark:text-white">GameCenter</span>
+                            <span class="ml-3 text-xl font-bold text-gray-900 dark:text-white">AD</span>
                         </a>
                     </div>
                     
